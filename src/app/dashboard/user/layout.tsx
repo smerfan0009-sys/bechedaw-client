@@ -1,7 +1,12 @@
+
+import type { ReactNode } from "react";
+import DashboardShell from "@/components/dashboard/DashboardShell";
+
 export default function UserDashboardLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
-  return <>{children}</>;
+  return <DashboardShell>{children}</DashboardShell>;
 }
+  

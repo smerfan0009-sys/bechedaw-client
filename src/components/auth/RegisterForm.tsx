@@ -18,6 +18,9 @@ import {
     Sparkles,
     PackageCheck,
     BadgeCheck,
+    Link2,
+    Upload,
+    X,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
 
@@ -30,6 +33,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import Image from "next/image";
 type FieldErrors = Partial<Record<keyof RegisterFormValues, string>>;
 
 const INITIAL_VALUES: RegisterFormValues = {
@@ -247,7 +251,102 @@ export function RegisterForm() {
         }
     };
 
-    const isBusy = isSubmitting || isGoogleLoading;;
+    const [imageMode, setImageMode] = useState<"url" | "upload">("url");
+    const [isDragging, setIsDragging] = useState(false);
+    const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+    const [avatarPreview, setAvatarPreview] = useState<string | null>(
+        values.profileImage || null
+    );
+    const [imageLoadError, setImageLoadError] = useState(false);
+
+    const isBusy =
+        isSubmitting ||
+        isGoogleLoading ||
+        isUploadingAvatar;
+
+    const switchImageMode = (mode: "url" | "upload") => {
+        setImageMode(mode);
+        setIsDragging(false);
+        setImageLoadError(false);
+        setErrors((prev) => ({ ...prev, profileImage: undefined }));
+    };
+
+    const clearAvatar = () => {
+        if (avatarPreview?.startsWith("blob:")) {
+            URL.revokeObjectURL(avatarPreview);
+        }
+        setAvatarPreview(null);
+        setImageLoadError(false);
+        updateField("profileImage", "");
+        setErrors((prev) => ({ ...prev, profileImage: undefined }));
+    };
+
+    const processAvatarFile = async (file?: File) => {
+        if (!file) return;
+
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+        if (!allowedTypes.includes(file.type)) {
+            setErrors((prev) => ({
+                ...prev,
+                profileImage: "Only JPEG, PNG, or WebP images are allowed.",
+            }));
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            setErrors((prev) => ({
+                ...prev,
+                profileImage: "Image size must be 5MB or smaller.",
+            }));
+            return;
+        }
+
+        if (avatarPreview?.startsWith("blob:")) {
+            URL.revokeObjectURL(avatarPreview);
+        }
+
+        const localUrl = URL.createObjectURL(file);
+        setAvatarPreview(localUrl);
+        setImageLoadError(false);
+        setErrors((prev) => ({ ...prev, profileImage: undefined }));
+        setIsUploadingAvatar(true);
+
+        try {
+            const formData = new FormData();
+            formData.append("image", file);
+
+            const res = await fetch(getApiUrl("/api/upload/avatar"), {
+                method: "POST",
+                credentials: "include",
+                body: formData,
+            });
+            const data = await res.json();
+            if (!res.ok || !data?.success || !data?.data?.url) {
+                throw new Error(data?.error?.message || "Failed to upload avatar");
+            }
+
+            updateField("profileImage", data.data.url);
+        } catch (err) {
+            setErrors((prev) => ({
+                ...prev,
+                profileImage: err instanceof Error ? err.message : "Upload failed",
+            }));
+        } finally {
+            setIsUploadingAvatar(false);
+        }
+    };
+
+    const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        processAvatarFile(e.target.files?.[0]);
+    };
+
+    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        setIsDragging(false);
+        if (isBusy || isUploadingAvatar || accountCreatedPendingApp) return;
+        processAvatarFile(e.dataTransfer.files?.[0]);
+    };
+
 
     return (
         <MotionConfig reducedMotion="user">
@@ -531,6 +630,7 @@ export function RegisterForm() {
 
                             {/* Password and Profile Image */}
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                {/* Left: Password Field */}
                                 <div className="space-y-1.5">
                                     <Label htmlFor="password">Password *</Label>
                                     <div className="relative">
@@ -541,9 +641,7 @@ export function RegisterForm() {
                                             placeholder="Create a strong password"
                                             disabled={isBusy || accountCreatedPendingApp}
                                             value={values.password}
-                                            onChange={(e) =>
-                                                updateField("password", e.target.value)
-                                            }
+                                            onChange={(e) => updateField("password", e.target.value)}
                                             aria-invalid={!!errors.password}
                                             className={cn(inputClass, "pr-10")}
                                         />
@@ -551,11 +649,7 @@ export function RegisterForm() {
                                             type="button"
                                             disabled={isBusy}
                                             onClick={() => setShowPassword((prev) => !prev)}
-                                            aria-label={
-                                                showPassword
-                                                    ? "Hide password"
-                                                    : "Show password"
-                                            }
+                                            aria-label={showPassword ? "Hide password" : "Show password"}
                                             className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground transition-colors hover:text-foreground"
                                         >
                                             {showPassword ? (
@@ -572,9 +666,7 @@ export function RegisterForm() {
                                                 key={check.label}
                                                 className={cn(
                                                     "inline-flex items-center gap-1 text-[11px]",
-                                                    check.passed
-                                                        ? "text-primary"
-                                                        : "text-muted-foreground"
+                                                    check.passed ? "text-primary" : "text-muted-foreground"
                                                 )}
                                             >
                                                 {check.passed ? (
@@ -588,38 +680,341 @@ export function RegisterForm() {
                                     </div>
 
                                     {errors.password && (
-                                        <p className="text-xs text-destructive">
-                                            {errors.password}
-                                        </p>
+                                        <p className="text-xs text-destructive">{errors.password}</p>
                                     )}
                                 </div>
 
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="profileImage">
-                                        Profile Image URL
-                                    </Label>
-                                    <div className="relative">
-                                        <Input
-                                            id="profileImage"
-                                            type="url"
-                                            placeholder="https://example.com/avatar.jpg"
-                                            disabled={isBusy}
-                                            value={values.profileImage}
-                                            onChange={(e) =>
-                                                updateField("profileImage", e.target.value)
-                                            }
-                                            aria-invalid={!!errors.profileImage}
-                                            className={cn(inputClass, "pr-9")}
-                                        />
-                                        <ImageIcon className="pointer-events-none absolute right-3 top-3 size-4 text-muted-foreground" />
+                                {/* Right: Profile Image (URL + Upload Toggle) */}
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <Label htmlFor={imageMode === "url" ? "profileImage" : "profileImageFile"}>
+                                            Profile Image
+                                        </Label>
+
+                                        {/* Smooth sliding toggle */}
+                                        <div
+                                            role="tablist"
+                                            aria-label="Profile image mode"
+                                            className="relative grid w-[144px] grid-cols-2 rounded-lg border border-border/70 bg-muted/60 p-0.5 text-[11px]"
+                                        >
+                                            <span
+                                                aria-hidden="true"
+                                                className={cn(
+                                                    "pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-background shadow-xs ring-1 ring-border/50 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                                                    imageMode === "upload" ? "translate-x-full" : "translate-x-0"
+                                                )}
+                                            />
+                                            <button
+                                                type="button"
+                                                role="tab"
+                                                aria-selected={imageMode === "url"}
+                                                disabled={isBusy || accountCreatedPendingApp}
+                                                onClick={() => switchImageMode("url")}
+                                                className={cn(
+                                                    "relative z-10 inline-flex items-center justify-center gap-1 rounded-md py-1 font-medium transition-colors duration-200",
+                                                    imageMode === "url"
+                                                        ? "text-foreground"
+                                                        : "text-muted-foreground hover:text-foreground"
+                                                )}
+                                            >
+                                                <Link2 className="size-3" />
+                                                URL
+                                            </button>
+                                            <button
+                                                type="button"
+                                                role="tab"
+                                                aria-selected={imageMode === "upload"}
+                                                disabled={isBusy || accountCreatedPendingApp}
+                                                onClick={() => switchImageMode("upload")}
+                                                className={cn(
+                                                    "relative z-10 inline-flex items-center justify-center gap-1 rounded-md py-1 font-medium transition-colors duration-200",
+                                                    imageMode === "upload"
+                                                        ? "text-foreground"
+                                                        : "text-muted-foreground hover:text-foreground"
+                                                )}
+                                            >
+                                                <Upload className="size-3" />
+                                                Upload
+                                            </button>
+                                        </div>
                                     </div>
+
+                                    {/* Smooth collapse container */}
+                                    <div className="relative overflow-hidden rounded-xl">
+                                        {/* URL Mode */}
+                                        <div
+                                            className={cn(
+                                                "grid transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                                                imageMode === "url"
+                                                    ? "grid-rows-[1fr] opacity-100"
+                                                    : "pointer-events-none grid-rows-[0fr] opacity-0"
+                                            )}
+                                        >
+                                            <div className="min-h-0">
+                                                <div className="flex items-center gap-2">
+                                                    <div className="relative flex-1">
+                                                        <Input
+                                                            id="profileImage"
+                                                            type="url"
+                                                            placeholder="https://example.com/avatar.jpg"
+                                                            disabled={isBusy || accountCreatedPendingApp}
+                                                            value={values.profileImage}
+                                                            onChange={(e) => {
+                                                                const nextUrl = e.target.value;
+                                                                updateField("profileImage", nextUrl);
+                                                                setAvatarPreview(nextUrl.trim() || null);
+                                                                setImageLoadError(false);
+                                                            }}
+                                                            aria-invalid={!!errors.profileImage}
+                                                            className={cn(inputClass, "pr-9")}
+                                                        />
+                                                        <ImageIcon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                                                    </div>
+
+                                                    {values.profileImage && (
+                                                        <div className="flex shrink-0 items-center gap-1">
+                                                            <div className="relative flex size-9 items-center justify-center overflow-hidden rounded-lg border bg-muted/40">
+                                                                {!imageLoadError ? (
+                                                                    <Image
+                                                                        src={avatarPreview || values.profileImage}
+                                                                        alt="Avatar preview"
+                                                                        fill
+                                                                        sizes="36px"
+                                                                        unoptimized
+                                                                        onError={() => setImageLoadError(true)}
+                                                                        className="object-cover"
+                                                                    />
+                                                                ) : (
+                                                                    <ImageIcon className="size-4 text-muted-foreground" />
+                                                                )}
+                                                            </div>
+                                                            <button
+                                                                type="button"
+                                                                disabled={isBusy || accountCreatedPendingApp}
+                                                                onClick={clearAvatar}
+                                                                aria-label="Clear image URL"
+                                                                className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                                                            >
+                                                                <X className="size-3.5" />
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Upload Mode */}
+                                        <div
+                                            className={cn(
+                                                "grid transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                                                imageMode === "upload"
+                                                    ? "grid-rows-[1fr] opacity-100"
+                                                    : "pointer-events-none grid-rows-[0fr] opacity-0"
+                                            )}
+                                        >
+                                            <div className="min-h-0">
+                                                <div
+                                                    onDragOver={(e) => {
+                                                        e.preventDefault();
+                                                        if (!isBusy && !isUploadingAvatar && !accountCreatedPendingApp) {
+                                                            setIsDragging(true);
+                                                        }
+                                                    }}
+                                                    onDragLeave={() => setIsDragging(false)}
+                                                    onDrop={handleDrop}
+                                                    className={cn(
+                                                        "group flex items-center gap-3 rounded-xl border border-dashed px-3 py-2.5 transition-all duration-200",
+                                                        isDragging
+                                                            ? "scale-[0.99] border-primary bg-primary/10 ring-2 ring-primary/20"
+                                                            : "border-border/80 bg-muted/25 hover:border-primary/50 hover:bg-muted/40",
+                                                        (isBusy || isUploadingAvatar || accountCreatedPendingApp) && "opacity-70"
+                                                    )}
+                                                >
+                                                    <input
+                                                        id="profileImageFile"
+                                                        type="file"
+                                                        accept="image/jpeg,image/png,image/webp"
+                                                        disabled={isBusy || isUploadingAvatar || accountCreatedPendingApp}
+                                                        onChange={handleAvatarFileChange}
+                                                        className="sr-only"
+                                                    />
+
+                                                    <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-background">
+                                                        {(avatarPreview || values.profileImage) && !imageLoadError ? (
+                                                            <Image
+                                                                src={avatarPreview || values.profileImage}
+                                                                alt="Avatar preview"
+                                                                fill
+                                                                sizes="40px"
+                                                                unoptimized
+                                                                onError={() => setImageLoadError(true)}
+                                                                className="object-cover"
+                                                            />
+                                                        ) : (
+                                                            <Upload className="size-4 text-muted-foreground transition-colors group-hover:text-primary" />
+                                                        )}
+
+                                                        {isUploadingAvatar && (
+                                                            <div className="absolute inset-0 flex items-center justify-center bg-background/75 backdrop-blur-[1px]">
+                                                                <Loader2 className="size-4 animate-spin text-primary" />
+                                                            </div>
+                                                        )}
+                                                    </div>
+
+                                                    <label htmlFor="profileImageFile" className="min-w-0 flex-1 cursor-pointer">
+                                                        <p className="truncate text-xs font-medium text-foreground">
+                                                            {isUploadingAvatar
+                                                                ? "Uploading avatar..."
+                                                                : isDragging
+                                                                    ? "Drop image here"
+                                                                    : values.profileImage
+                                                                        ? "Uploaded — click to replace"
+                                                                        : "Drop image or browse"}
+                                                        </p>
+                                                        <p className="truncate text-[11px] text-muted-foreground">
+                                                            {values.profileImage
+                                                                ? values.profileImage
+                                                                : "JPG, PNG, WebP • Max 5MB"}
+                                                        </p>
+                                                    </label>
+
+                                                    {(avatarPreview || values.profileImage) && !isUploadingAvatar && (
+                                                        <button
+                                                            type="button"
+                                                            disabled={isBusy || accountCreatedPendingApp}
+                                                            onClick={clearAvatar}
+                                                            aria-label="Remove avatar"
+                                                            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                                                        >
+                                                            <X className="size-3.5" />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
                                     {errors.profileImage && (
-                                        <p className="text-xs text-destructive">
-                                            {errors.profileImage}
-                                        </p>
+                                        <p className="text-xs text-destructive">{errors.profileImage}</p>
                                     )}
                                 </div>
                             </div>
+
+                            {/* Seller Application Details */}
+                            {values.role === "seller" && (
+                                <motion.div
+                                    initial={{ opacity: 0, height: 0 }}
+                                    animate={{ opacity: 1, height: "auto" }}
+                                    transition={{ duration: 0.3, ease: "easeOut" }}
+                                    className="overflow-hidden"
+                                >
+                                    <div className="space-y-4 rounded-2xl border border-primary/20 bg-primary/[0.03] p-4 sm:p-5">
+                                        <div className="flex items-start gap-3">
+                                            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                                                <Store className="size-5" />
+                                            </div>
+
+                                            <div>
+                                                <h3 className="text-sm font-semibold">
+                                                    Seller Application Details
+                                                </h3>
+                                                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                                    Provide your business information to apply for a
+                                                    verified seller account. Admin approval is required.
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="businessName">
+                                                Business Name *
+                                            </Label>
+
+                                            <Input
+                                                id="businessName"
+                                                type="text"
+                                                placeholder="Enter your business name"
+                                                disabled={isBusy || accountCreatedPendingApp}
+                                                value={values.businessName}
+                                                onChange={(e) =>
+                                                    updateField("businessName", e.target.value)
+                                                }
+                                                aria-invalid={!!errors.businessName}
+                                                className={inputClass}
+                                            />
+
+                                            {errors.businessName && (
+                                                <p className="text-xs text-destructive">
+                                                    {errors.businessName}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="businessDescription">
+                                                Business Description *
+                                            </Label>
+
+                                            <textarea
+                                                id="businessDescription"
+                                                rows={3}
+                                                placeholder="Describe your business and the products you plan to sell..."
+                                                disabled={isBusy || accountCreatedPendingApp}
+                                                value={values.businessDescription}
+                                                onChange={(e) =>
+                                                    updateField("businessDescription", e.target.value)
+                                                }
+                                                aria-invalid={!!errors.businessDescription}
+                                                className={cn(
+                                                    "flex min-h-24 w-full resize-y rounded-xl border border-input bg-background/80 px-3 py-2.5 text-sm shadow-xs outline-none transition-all placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
+                                                    errors.businessDescription && "border-destructive"
+                                                )}
+                                            />
+
+                                            {errors.businessDescription && (
+                                                <p className="text-xs text-destructive">
+                                                    {errors.businessDescription}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="nidOrDocument">
+                                                NID / Business Document *
+                                            </Label>
+
+                                            <Input
+                                                id="nidOrDocument"
+                                                type="text"
+                                                placeholder="Enter your NID number or document reference"
+                                                disabled={isBusy || accountCreatedPendingApp}
+                                                value={values.nidOrDocument}
+                                                onChange={(e) =>
+                                                    updateField("nidOrDocument", e.target.value)
+                                                }
+                                                aria-invalid={!!errors.nidOrDocument}
+                                                className={inputClass}
+                                            />
+
+                                            {errors.nidOrDocument && (
+                                                <p className="text-xs text-destructive">
+                                                    {errors.nidOrDocument}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-start gap-2 rounded-xl bg-muted/60 p-3">
+                                            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+                                            <p className="text-[11px] leading-5 text-muted-foreground">
+                                                Your seller application will be reviewed by an admin.
+                                                You can log in, but selling features remain unavailable
+                                                until your application is approved.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </motion.div>
+                            )}
+
 
                             {/* Phone and Address */}
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -714,4 +1109,4 @@ export function RegisterForm() {
             </motion.div>
         </MotionConfig>
     );
-}
+}   
