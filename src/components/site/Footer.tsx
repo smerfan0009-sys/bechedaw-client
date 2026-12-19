@@ -1,244 +1,320 @@
+
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
-import { motion } from "motion/react";
+import { motion, type Variants } from "motion/react";
 import Link from "next/link";
-import { Mail, Phone, MapPin, ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  Mail,
+} from "lucide-react";
 import { Logo } from "./Logo";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { useSyncExternalStore } from "react";
 
+const emptySubscribe = () => () => { };
 
-// Social Media SVG Icons (since lucide-react doesn't have them)
-const SocialIcons = {
-  Facebook: (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-    </svg>
-  ),
-  Twitter: (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z" />
-    </svg>
-  ),
-  Instagram: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-    </svg>
-  ),
-  Linkedin: (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-      <rect x="2" y="9" width="4" height="12" />
-      <circle cx="4" cy="4" r="2" />
-    </svg>
-  ),
+function useCurrentYear() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => new Date().getFullYear(),
+    () => 2026,
+  );
+}
+
+const footerVariants: Variants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      staggerChildren: 0.1,
+      delayChildren: 0.1,
+    },
+  },
 };
 
-const FOOTER_LINKS = {
-  quickLinks: [
-    { href: "/", label: "Home" },
-    { href: "/listings", label: "Browse Listings" },
-    { href: "/categories", label: "Categories" },
-    { href: "/about", label: "About Us" },
-    { href: "/contact", label: "Contact" },
-    { href: "/terms", label: "Terms & Conditions" },
-  ],
-  support: [
-    { href: "/help", label: "Help Center" },
-    { href: "/safety", label: "Safety Tips" },
-    { href: "/disputes", label: "Dispute Resolution" },
-    { href: "/seller-guide", label: "Seller Guide" },
-    { href: "/buyer-guide", label: "Buyer Guide" },
-  ],
-  company: [
-    { href: "/about", label: "About Bechedaw" },
-    { href: "/careers", label: "Careers" },
-    { href: "/press", label: "Press" },
-    { href: "/blog", label: "Blog" },
-    { href: "/partners", label: "Partners" },
-  ],
+const itemVariants: Variants = {
+  hidden: { opacity: 0, y: 14 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.45, ease: "easeOut" },
+  },
 };
 
-const CONTACT_INFO = {
-  email: "support@bechedaw.com",
-  phone: "+880 1XXXXXXXXX",
-  address: "Dhaka, Bangladesh",
-};
-
-const SOCIAL_LINKS = [
-  { icon: SocialIcons.Facebook, href: "https://facebook.com/bechedaw", label: "Facebook" },
-  { icon: SocialIcons.Twitter, href: "https://x.com/bechedaw", label: "X (Twitter)" },
-  { icon: SocialIcons.Instagram, href: "https://instagram.com/bechedaw", label: "Instagram" },
-  { icon: SocialIcons.Linkedin, href: "https://linkedin.com/company/bechedaw", label: "LinkedIn" },
+const quickLinks = [
+  { href: "/", label: "Home" },
+  { href: "/listings", label: "Browse Listings" },
+  { href: "/categories", label: "Categories" },
 ];
 
-export function Footer() {
-  const [year, setYear] = useState<number | null>(null);
+const companyLinks = [
+  { href: "/about", label: "About Us" },
+  { href: "/contact", label: "Contact Us" },
+  { href: "/terms", label: "Terms & Conditions" },
+  { href: "/privacy", label: "Privacy Policy" },
+];
 
-  useEffect(() => {
-    startTransition(() => {
-      setYear(new Date().getFullYear());
-    });
-  }, []);
+const socialLinks = [
+  {
+    label: "Facebook",
+    href: "#",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1V10H7.7v3h2.7v8h3.1Z" />
+      </svg>
+    ),
+  },
+  {
+    label: "Instagram",
+    href: "#",
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r=".7" fill="currentColor" />
+      </svg>
+    ),
+  },
+  {
+    label: "X",
+    href: "#",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 9.24h-6.658l-5.214-6.817-5.964 6.817H1.683l7.73-8.835L1.254 2.25h6.827l4.713 6.231 5.45-6.231Zm-1.16 15.875h1.833L7.011 3.79H5.044l12.04 14.335Z" />
+      </svg>
+    ),
+  },
+];
+
+function SocialLink({
+  label,
+  href,
+  icon,
+}: {
+  label: string;
+  href: string;
+  icon: React.ReactNode;
+}) {
+  return (
+    <motion.a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      whileHover={{ y: -3, scale: 1.06 }}
+      whileTap={{ scale: 0.95 }}
+      className={cn(
+        "flex size-10 items-center justify-center rounded-xl",
+        "border border-border bg-card text-muted-foreground",
+        "transition-colors duration-200",
+        "hover:border-primary/40 hover:bg-primary/10 hover:text-primary",
+      )}
+    >
+      <span className="size-[18px]">{icon}</span>
+    </motion.a>
+  );
+}
+
+function NewsletterForm() {
+  return (
+    <form
+      onSubmit={(event) => event.preventDefault()}
+      className="flex flex-col gap-3"
+    >
+      <label htmlFor="footer-email" className="sr-only">
+        Email address
+      </label>
+
+      <div className="relative">
+        <Input
+          id="footer-email"
+          type="email"
+          placeholder="Enter your email"
+          className={cn(
+            "h-12 rounded-xl border-border bg-background pr-12",
+            "text-foreground placeholder:text-muted-foreground",
+            "focus-visible:border-primary focus-visible:ring-primary/20",
+          )}
+        />
+
+        <button
+          type="submit"
+          aria-label="Subscribe to newsletter"
+          className={cn(
+            "absolute right-1.5 top-1/2 flex size-9",
+            "-translate-y-1/2 items-center justify-center rounded-lg",
+            "bg-primary text-primary-foreground",
+            "transition-all duration-200 hover:bg-primary/90",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          )}
+        >
+          <ArrowRight className="size-4" />
+        </button>
+      </div>
+
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        Newsletter signup is coming soon. Stay tuned!
+      </p>
+    </form>
+  );
+}
+
+export function Footer() {
+  const currentYear = useCurrentYear();
 
   return (
     <motion.footer
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-100px" }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      className="bg-neutral-50 border-t border-neutral-200"
+      variants={footerVariants}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, margin: "-80px" }}
+      className={cn(
+        "relative isolate w-full overflow-hidden",
+        "border-t border-border bg-background",
+        "text-foreground",
+      )}
       role="contentinfo"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-12">
-          {/* Brand Section */}
-          <div className="lg:col-span-2 space-y-6">
-            <Link href="/" aria-label="Bechedaw Home">
+      {/* Subtle background decoration */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      >
+        <div className="absolute -left-32 -top-40 size-96 rounded-full bg-primary/5 blur-3xl" />
+        <div className="absolute -bottom-40 right-0 size-96 rounded-full bg-emerald-500/5 blur-3xl" />
+      </div>
+
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
+        {/* Main Footer */}
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-12">
+          {/* Brand */}
+          <motion.div variants={itemVariants}>
+            <Link
+              href="/"
+              aria-label="Bechedaw Home"
+              className="mb-5 inline-flex"
+            >
               <Logo variant="full" size="lg" />
             </Link>
-            <p className="text-neutral-600 text-base leading-relaxed max-w-xs">
-              Bechedaw is Bangladesh&apos;s trusted community marketplace for pre-owned goods. 
-              Buy and sell with confidence in a safe, verified environment.
+
+            <p className="mb-6 max-w-xs text-sm leading-7 text-muted-foreground">
+              Buy, sell, and discover pre-owned products in a trusted
+              community marketplace. Give great products a second life.
             </p>
-            
-            {/* Social Links */}
-            <div className="flex items-center gap-4">
-              {SOCIAL_LINKS.map((social) => (
-                <motion.a
-                  key={social.label}
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={social.label}
-                  className="flex items-center justify-center w-10 h-10 rounded-full bg-neutral-100 text-neutral-600 transition-all duration-200 hover:bg-primary-100 hover:text-primary-600"
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  {social.icon}
-                </motion.a>
+
+            <div
+              className="flex items-center gap-2.5"
+              aria-label="Social media links"
+            >
+              {socialLinks.map((social) => (
+                <SocialLink key={social.label} {...social} />
               ))}
             </div>
-          </div>
+          </motion.div>
 
           {/* Quick Links */}
-          <nav aria-label="Quick links">
-            <h3 className="text-sm font-semibold text-neutral-900 uppercase tracking-wider mb-4">Quick Links</h3>
-            <ul className="space-y-3" role="list">
-              {FOOTER_LINKS.quickLinks.map((link) => (
-                <motion.li key={link.href}>
+          <motion.nav
+            variants={itemVariants}
+            aria-label="Quick navigation"
+          >
+            <h3 className="mb-5 text-sm font-semibold tracking-wide text-foreground">
+              Quick Links
+            </h3>
+
+            <ul className="space-y-3">
+              {quickLinks.map((link) => (
+                <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-neutral-600 hover:text-primary-600 transition-colors duration-150 text-sm flex items-center gap-2 group"
+                    className={cn(
+                      "group inline-flex items-center gap-1.5 text-sm",
+                      "text-muted-foreground transition-colors",
+                      "hover:text-primary",
+                    )}
                   >
                     {link.label}
-                    <ArrowRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth={2.5} />
+                    <ArrowRight className="size-3.5 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
                   </Link>
-                </motion.li>
+                </li>
               ))}
             </ul>
-          </nav>
+          </motion.nav>
 
-          {/* Support */}
-          <nav aria-label="Support links">
-            <h3 className="text-sm font-semibold text-neutral-900 uppercase tracking-wider mb-4">Support</h3>
-            <ul className="space-y-3" role="list">
-              {FOOTER_LINKS.support.map((link) => (
-                <motion.li key={link.href}>
+          {/* Company & Contact */}
+          <motion.div variants={itemVariants}>
+            <h3 className="mb-5 text-sm font-semibold tracking-wide text-foreground">
+              Company
+            </h3>
+
+            <ul className="space-y-3">
+              {companyLinks.map((link) => (
+                <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-neutral-600 hover:text-primary-600 transition-colors duration-150 text-sm flex items-center gap-2 group"
+                    className="text-sm text-muted-foreground transition-colors hover:text-primary"
                   >
                     {link.label}
-                    <ArrowRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth={2.5} />
                   </Link>
-                </motion.li>
+                </li>
               ))}
             </ul>
-          </nav>
 
-          {/* Company */}
-          <nav aria-label="Company links">
-            <h3 className="text-sm font-semibold text-neutral-900 uppercase tracking-wider mb-4">Company</h3>
-            <ul className="space-y-3" role="list">
-              {FOOTER_LINKS.company.map((link) => (
-                <motion.li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-neutral-600 hover:text-primary-600 transition-colors duration-150 text-sm flex items-center gap-2 group"
-                  >
-                    {link.label}
-                    <ArrowRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth={2.5} />
-                  </Link>
-                </motion.li>
-              ))}
-            </ul>
-          </nav>
+            <div className="mt-6 border-t border-border pt-5">
+              <h4 className="mb-3 text-sm font-semibold text-foreground">
+                Get in touch
+              </h4>
 
-          {/* Contact & Newsletter */}
-          <div className="space-y-6">
-            <div>
-              <h3 className="text-sm font-semibold text-neutral-900 uppercase tracking-wider mb-4">Contact Us</h3>
-              <ul className="space-y-3" role="list">
-                <li className="flex items-start gap-3 text-neutral-600 text-sm">
-                  <Mail className="w-5 h-5 text-neutral-400 mt-0.5 flex-shrink-0" strokeWidth={2} />
-                  <a href={`mailto:${CONTACT_INFO.email}`} className="hover:text-primary-600 transition-colors">
-                    {CONTACT_INFO.email}
-                  </a>
-                </li>
-                <li className="flex items-start gap-3 text-neutral-600 text-sm">
-                  <Phone className="w-5 h-5 text-neutral-400 mt-0.5 flex-shrink-0" strokeWidth={2} />
-                  <a href={`tel:${CONTACT_INFO.phone}`} className="hover:text-primary-600 transition-colors">
-                    {CONTACT_INFO.phone}
-                  </a>
-                </li>
-                <li className="flex items-start gap-3 text-neutral-600 text-sm">
-                  <MapPin className="w-5 h-5 text-neutral-400 mt-0.5 flex-shrink-0" strokeWidth={2} />
-                  <span>{CONTACT_INFO.address}</span>
-                </li>
-              </ul>
+              <a
+                href="mailto:hello@bechedaw.com"
+                className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-primary"
+              >
+                <Mail className="size-4 text-primary" />
+                hello@bechedaw.com
+              </a>
             </div>
+          </motion.div>
 
-            {/* Newsletter */}
-            <div className="pt-4 border-t border-neutral-200">
-              <h3 className="text-sm font-semibold text-neutral-900 uppercase tracking-wider mb-3">Newsletter</h3>
-              <p className="text-neutral-600 text-sm mb-3">Get updates on new listings and features</p>
-              <form className="flex gap-2" action="/api/newsletter" method="POST">
-                <label htmlFor="newsletter-email" className="sr-only">Email address</label>
-                <input
-                  type="email"
-                  id="newsletter-email"
-                  name="email"
-                  placeholder="Enter your email"
-                  className="flex-1 px-4 py-2.5 text-sm bg-white border border-neutral-300 rounded-lg focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 placeholder:text-neutral-400 transition-all"
-                  required
-                />
-                <button
-                  type="submit"
-                  className="btn-primary px-4 py-2.5 text-sm font-medium whitespace-nowrap"
-                >
-                  Subscribe
-                </button>
-              </form>
-              <p className="text-xs text-neutral-400 mt-2">UI only - no backend integration yet</p>
-            </div>
-          </div>
+          {/* Newsletter */}
+          <motion.div variants={itemVariants}>
+            <h3 className="mb-3 text-sm font-semibold tracking-wide text-foreground">
+              Stay Connected
+            </h3>
+
+            <p className="mb-5 text-sm leading-6 text-muted-foreground">
+              Get marketplace updates, latest deals, and useful tips delivered
+              to your inbox.
+            </p>
+
+            <NewsletterForm />
+          </motion.div>
         </div>
 
         {/* Copyright */}
-        <div className="mt-12 pt-8 border-t border-neutral-200">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-neutral-500 text-sm">
-              © {year ?? "..."} Bechedaw.com. All rights reserved.
-            </p>
-            <div className="flex items-center gap-6 text-sm text-neutral-500">
-              <Link href="/privacy" className="hover:text-primary-600 transition-colors">Privacy Policy</Link>
-              <Link href="/terms" className="hover:text-primary-600 transition-colors">Terms of Service</Link>
-              <Link href="/cookies" className="hover:text-primary-600 transition-colors">Cookie Policy</Link>
-            </div>
-          </div>
-        </div>
+        <motion.div
+          variants={itemVariants}
+          className={cn(
+            "mt-12 flex flex-col items-center justify-between gap-3",
+            "border-t border-border pt-7 text-center sm:flex-row sm:text-left",
+          )}
+        >
+          <p className="text-sm text-muted-foreground">
+            © {currentYear} Bechedaw.com. All rights reserved.
+          </p>
+
+          <p className="text-xs text-muted-foreground">
+            Built for the community.
+          </p>
+        </motion.div>
       </div>
     </motion.footer>
   );

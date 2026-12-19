@@ -1,22 +1,37 @@
+
 "use client";
 
 import { motion, type Variants } from "motion/react";
 import {
   X,
+  Home,
   LayoutDashboard,
   Store,
   Package as PackageIcon,
   Settings,
   LogOut,
+  LogIn,
+  User,
+  ChevronRight,
+  ShoppingBag,
+  BarChart2,
+  CreditCard,
+  Shield,
+  Info,
+  Mail,
+  Sun,
+  Moon,
+  Check,
 } from "lucide-react";
+import {
+  useSyncExternalStore,
+} from "react";
+import { useTheme } from "next-themes";
 import {
   Sheet,
   SheetContent,
   SheetClose,
-  SheetTitle,
-  SheetDescription,
 } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import Image from "next/image";
@@ -25,6 +40,24 @@ import { authClient, type AuthUser } from "@/lib/auth-client";
 import { Logo } from "./Logo";
 import { SearchBar } from "./SearchBar";
 import { useRouter } from "next/navigation";
+
+const emptySubscribe = () => () => { };
+
+function useMounted() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+}
+
+function useCurrentYear() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => new Date().getFullYear(),
+    () => 2026,
+  );
+}
 
 interface MobileMenuProps {
   isOpen: boolean;
@@ -38,22 +71,262 @@ interface MobileMenuProps {
   canAccessAdminDashboard: boolean;
 }
 
-const staggeredContainer: Variants = {
+const sheetVariants: Variants = {
   hidden: { opacity: 0 },
-  show: {
+  visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.05 },
+    transition: {
+      staggerChildren: 0.045,
+      delayChildren: 0.06,
+    },
   },
 };
 
-const staggeredItem: Variants = {
-  hidden: { opacity: 0, x: -20 },
-  show: {
+const itemVariants: Variants = {
+  hidden: { opacity: 0, x: -10 },
+  visible: {
     opacity: 1,
     x: 0,
+    transition: { duration: 0.25, ease: "easeOut" },
+  },
+};
+
+const sectionVariants: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  visible: {
+    opacity: 1,
+    y: 0,
     transition: { duration: 0.3, ease: "easeOut" },
   },
 };
+
+const userVariants: Variants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.3, ease: "easeOut" },
+  },
+};
+
+function getNavIcon(href: string) {
+  switch (href) {
+    case "/":
+      return <Home className="h-5 w-5" />;
+    case "/listings":
+    case "/marketplace":
+      return <ShoppingBag className="h-5 w-5" />;
+    case "/categories":
+      return <LayoutDashboard className="h-5 w-5" />;
+    case "/about":
+      return <Info className="h-5 w-5" />;
+    case "/contact":
+      return <Mail className="h-5 w-5" />;
+    default:
+      return <PackageIcon className="h-5 w-5" />;
+  }
+}
+
+function ThemeToggle() {
+  const { resolvedTheme, setTheme } = useTheme();
+  const mounted = useMounted();
+
+  if (!mounted) {
+    return (
+      <div
+        className="size-10 rounded-xl border border-border bg-muted/50"
+        aria-hidden="true"
+      />
+    );
+  }
+
+  const isDark = resolvedTheme === "dark";
+
+  return (
+    <motion.button
+      type="button"
+      whileHover={{ scale: 1.05 }}
+      whileTap={{ scale: 0.94 }}
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      className={cn(
+        "relative flex size-10 items-center justify-center",
+        "rounded-xl border border-border bg-card",
+        "text-muted-foreground transition-colors",
+        "hover:border-primary/40 hover:bg-primary/5 hover:text-primary",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      )}
+      aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
+      title={`Switch to ${isDark ? "light" : "dark"} mode`}
+    >
+      <motion.span
+        key={isDark ? "moon" : "sun"}
+        initial={{ opacity: 0, rotate: -35, scale: 0.7 }}
+        animate={{ opacity: 1, rotate: 0, scale: 1 }}
+        transition={{ duration: 0.2 }}
+      >
+        {isDark ? (
+          <Moon className="size-5" />
+        ) : (
+          <Sun className="size-5" />
+        )}
+      </motion.span>
+    </motion.button>
+  );
+}
+
+interface NavLinkItemProps {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+  isActive: boolean;
+  index: number;
+  onClick: () => void;
+}
+
+function NavLinkItem({
+  href,
+  label,
+  icon,
+  isActive,
+  index,
+  onClick,
+}: NavLinkItemProps) {
+  return (
+    <motion.li custom={index} variants={itemVariants}>
+      <Link
+        href={href}
+        onClick={onClick}
+        className={cn(
+          "group relative flex items-center gap-3 overflow-hidden",
+          "rounded-xl border px-3.5 py-3",
+          "text-sm font-medium transition-all duration-200",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          isActive
+            ? "border-primary/20 bg-primary/10 text-primary"
+            : "border-transparent text-foreground hover:border-border hover:bg-muted/70",
+        )}
+        aria-current={isActive ? "page" : undefined}
+      >
+        {isActive && (
+          <motion.span
+            layoutId="mobile-navbar-active-indicator"
+            className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-primary"
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            aria-hidden="true"
+          />
+        )}
+
+        <span
+          className={cn(
+            "flex size-5 shrink-0 items-center justify-center",
+            "transition-colors duration-200",
+            isActive
+              ? "text-primary"
+              : "text-muted-foreground group-hover:text-primary",
+          )}
+          aria-hidden="true"
+        >
+          {icon}
+        </span>
+
+        <span className="flex-1">{label}</span>
+
+        {isActive && (
+          <motion.span
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            className="size-1.5 rounded-full bg-primary"
+            aria-hidden="true"
+          />
+        )}
+      </Link>
+    </motion.li>
+  );
+}
+
+interface UserMenuLinkProps {
+  href: string;
+  icon: React.ReactNode;
+  index: number;
+  onClick: () => void;
+  badge?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+function UserMenuLink({
+  href,
+  icon,
+  index,
+  onClick,
+  badge,
+  children,
+}: UserMenuLinkProps) {
+  return (
+    <motion.li custom={index} variants={itemVariants}>
+      <Link
+        href={href}
+        onClick={onClick}
+        className={cn(
+          "group flex items-center gap-3 rounded-xl px-3.5 py-2.5",
+          "border border-transparent text-sm font-medium",
+          "text-foreground transition-all duration-200",
+          "hover:border-border hover:bg-muted/70",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        )}
+      >
+        <span
+          className="flex size-5 shrink-0 items-center justify-center text-muted-foreground transition-colors group-hover:text-primary"
+          aria-hidden="true"
+        >
+          {icon}
+        </span>
+
+        <span className="flex-1">{children}</span>
+
+        {badge}
+
+        <ChevronRight
+          className="size-4 text-muted-foreground/60 transition-all group-hover:translate-x-0.5 group-hover:text-primary"
+          aria-hidden="true"
+        />
+      </Link>
+    </motion.li>
+  );
+}
+
+function SellerStatusBadge({ status }: { status: string }) {
+  const variants = {
+    approved:
+      "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    pending:
+      "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    rejected:
+      "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+    none:
+      "border-border bg-muted text-muted-foreground",
+  } as const;
+
+  const labels = {
+    approved: "Active Seller",
+    pending: "Pending Review",
+    rejected: "Rejected",
+    none: "Buyer Account",
+  } as const;
+
+  const key = status as keyof typeof labels;
+
+  return (
+    <span
+      className={cn(
+        "mt-1 inline-flex items-center rounded-full border",
+        "px-2 py-0.5 text-xs font-medium",
+        variants[key] || variants.none,
+      )}
+    >
+      {labels[key] || labels.none}
+    </span>
+  );
+}
 
 export function MobileMenu({
   isOpen,
@@ -61,12 +334,13 @@ export function MobileMenu({
   navLinks,
   currentPath,
   isAuthenticated,
-  isAuthPending = false,
+  isAuthPending,
   user,
   canAccessSellerDashboard,
   canAccessAdminDashboard,
 }: MobileMenuProps) {
   const router = useRouter();
+  const currentYear = useCurrentYear();
 
   const handleSearch = (query: string) => {
     if (query.trim()) {
@@ -75,237 +349,449 @@ export function MobileMenu({
     }
   };
 
-  const handleLogout = async () => {
-    await authClient.signOut();
-    router.push("/");
-    router.refresh();
+  // Link নিজেই navigation করবে, এখানে শুধু menu close হবে।
+  const handleNavClick = () => {
     onClose();
   };
 
+  const handleSignOut = async () => {
+    try {
+      await authClient.signOut();
+      onClose();
+      router.push("/");
+    } catch (error) {
+      console.error("Sign out failed:", error);
+    }
+  };
+
+  if (!isOpen) return null;
+
   return (
-    <Sheet open={isOpen} onOpenChange={onClose}>
+
+
+
+    <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
-        side="left"
-        showCloseButton={false}
-        className="w-80 p-0 overflow-y-auto"
+        id="mobile-menu"
+        side="right"
+        className={cn(
+          "isolate w-full overflow-y-auto p-0 sm:max-w-sm",
+          "border-l border-border bg-background text-foreground",
+          "shadow-2xl shadow-black/10",
+        )}
       >
-        <SheetTitle className="sr-only">Navigation menu</SheetTitle>
-        <SheetDescription className="sr-only">
-          Browse Bechedaw and access your account.
-        </SheetDescription>
+        {/* Top accent line */}
+        <div
+          className="pointer-events-none sticky inset-x-0 top-0 z-20 h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent"
+          aria-hidden="true"
+        />
 
-        <div className="flex h-full flex-col">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-neutral-200 p-4">
-            <Logo variant="full" size="md" />
-            <SheetClose
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="-mr-2"
-                  aria-label="Close menu"
-                />
-              }
-            >
-              <X className="h-6 w-6" strokeWidth={2} />
-            </SheetClose>
-          </div>
+        {/* Header */}
 
-          {/* Navigation Links */}
-          <nav
-            className="flex-1 overflow-y-auto px-4 py-4"
-            aria-label="Mobile navigation"
+        <div className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur-xl">
+          <Link
+            href="/"
+            onClick={handleNavClick}
+            className="flex items-center"
+            aria-label="Bechedaw Home"
           >
-            <motion.ul
-              variants={staggeredContainer}
-              initial="hidden"
-              animate="show"
-              className="space-y-1"
-            >
-              {navLinks.map((link) => (
-                <motion.li key={link.href} variants={staggeredItem}>
-                  <Link
-                    href={link.href}
-                    onClick={onClose}
-                    className={cn(
-                      "flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium transition-all duration-150",
-                      currentPath === link.href
-                        ? "bg-primary-50 text-primary-600"
-                        : "text-neutral-600 hover:bg-neutral-100 hover:text-primary-600",
-                    )}
-                    aria-current={
-                      currentPath === link.href ? "page" : undefined
-                    }
-                  >
-                    {link.label}
-                  </Link>
-                </motion.li>
-              ))}
-            </motion.ul>
+            <Logo variant="full" size="lg" />
+          </Link>
 
-            {/* Auth Section */}
-            <motion.div
-              variants={staggeredItem}
-              className="mt-8 border-t border-neutral-200 pt-6"
-            >
-              {isAuthPending ? (
-                <div className="space-y-3 px-3" aria-label="Loading account">
-                  <Skeleton className="h-10 w-full rounded-md" />
-                  <Skeleton className="h-10 w-full rounded-md" />
-                </div>
-              ) : isAuthenticated ? (
-                <div className="space-y-3">
-                  {/* User Info */}
-                  <div className="flex items-center gap-3 px-3 py-2">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100">
-                      {typeof user?.image === "string" &&
-                      user.image.length > 0 ? (
-                        <Image
-                          src={user.image}
-                          alt={user.name || "User"}
-                          width={40}
-                          height={40}
-                          unoptimized
-                          className="h-10 w-10 rounded-full"
-                        />
-                      ) : (
-                        <span className="text-lg font-medium text-primary-600">
-                          {user?.name?.[0]?.toUpperCase() || "U"}
-                        </span>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-neutral-900">
-                        {user?.name}
-                      </p>
-                      <p className="truncate text-sm text-neutral-500">
-                        {user?.email}
-                      </p>
-                      <span
-                        className={cn(
-                          "mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium",
-                          user?.role === "seller" &&
-                            user?.sellerStatus === "approved"
-                            ? "bg-success-100 text-success-700"
-                            : user?.role === "seller" &&
-                                user?.sellerStatus === "pending"
-                              ? "bg-warning-100 text-warning-700"
-                              : user?.role === "seller" &&
-                                  user?.sellerStatus === "rejected"
-                                ? "bg-error-100 text-error-700"
-                                : user?.role === "admin"
-                                  ? "bg-primary-100 text-primary-700"
-                                  : "bg-neutral-100 text-neutral-700",
-                        )}
-                      >
-                        {user?.role}
-                        {user?.role === "seller" &&
-                          user?.sellerStatus &&
-                          ` (${user.sellerStatus})`}
-                      </span>
-                    </div>
-                  </div>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
 
-                  {/* Dashboard Links */}
-                  <div className="space-y-1 px-3">
-                    {canAccessAdminDashboard && (
-                      <Link
-                        href="/dashboard/admin"
-                        onClick={onClose}
-                        className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-primary-600"
-                      >
-                        <LayoutDashboard className="h-5 w-5" strokeWidth={2} />
-                        Admin Dashboard
-                      </Link>
-                    )}
-                    {canAccessSellerDashboard && (
-                      <>
-                        <Link
-                          href="/dashboard/seller"
-                          onClick={onClose}
-                          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-primary-600"
-                        >
-                          <Store className="h-5 w-5" strokeWidth={2} />
-                          Seller Dashboard
-                        </Link>
-                        <Link
-                          href="/dashboard/seller/listings"
-                          onClick={onClose}
-                          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-primary-600"
-                        >
-                          <PackageIcon className="h-5 w-5" strokeWidth={2} />
-                          My Listings
-                        </Link>
-                      </>
-                    )}
-                    {!canAccessSellerDashboard && user?.role === "seller" && (
-                      <Link
-                        href="/dashboard/user"
-                        onClick={onClose}
-                        className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-primary-600"
-                      >
-                        <LayoutDashboard className="h-5 w-5" strokeWidth={2} />
-                        Dashboard (Seller Pending)
-                      </Link>
-                    )}
-                    <Link
-                      href="/dashboard/user/orders"
-                      onClick={onClose}
-                      className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-primary-600"
-                    >
-                      <PackageIcon className="h-5 w-5" strokeWidth={2} />
-                      My Orders
-                    </Link>
-                    <Link
-                      href="/dashboard/user/profile"
-                      onClick={onClose}
-                      className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-primary-600"
-                    >
-                      <Settings className="h-5 w-5" strokeWidth={2} />
-                      Profile Settings
-                    </Link>
-                  </div>
-
-                  {/* Logout */}
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start px-3 py-2.5 text-base font-medium text-error-600 hover:bg-error-50 border-error-200"
-                    onClick={handleLogout}
-                  >
-                    <LogOut className="mr-2 h-5 w-5" strokeWidth={2} />
-                    Logout
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-3 px-3">
-                  <Button
-                    variant="outline"
-                    className="w-full justify-center"
-                    nativeButton={false}
-                    render={<Link href="/login" onClick={onClose} />}
-                  >
-                    Login
-                  </Button>
-                  <Button
-                    variant="default"
-                    className="w-full justify-center"
-                    nativeButton={false}
-                    render={<Link href="/register" onClick={onClose} />}
-                  >
-                    Register
-                  </Button>
-                </div>
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={onClose}
+              className={cn(
+                "flex size-10 items-center justify-center rounded-xl",
+                "border border-border bg-card text-muted-foreground",
+                "transition-colors hover:border-primary/40",
+                "hover:bg-primary/5 hover:text-primary",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               )}
-            </motion.div>
-          </nav>
+              aria-label="Close menu"
+            >
+              <X className="size-5" aria-hidden="true" />
+            </motion.button>
+          </div>
+        </div>
 
-          {/* Mobile Search Bar */}
-          <div className="border-t border-neutral-200 p-4">
+
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={sheetVariants}
+          className="space-y-6 p-4"
+        >
+          {/* Search */}
+          <motion.div variants={sectionVariants}>
             <SearchBar
-              onSearch={handleSearch}
               placeholder="Search listings..."
+              className="w-full"
+              onSearch={handleSearch}
             />
+          </motion.div>
+
+          {/* Main navigation */}
+          <motion.nav
+            variants={sectionVariants}
+            aria-label="Main navigation"
+          >
+            <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Discover
+            </h3>
+
+            <motion.ul
+              variants={sheetVariants}
+              className="space-y-1"
+              role="list"
+            >
+              {navLinks.map((link, index) => {
+                const isActive =
+                  currentPath === link.href ||
+                  (link.href !== "/" &&
+                    currentPath?.startsWith(`${link.href}/`));
+
+                return (
+                  <NavLinkItem
+                    key={link.href}
+                    href={link.href}
+                    label={link.label}
+                    icon={getNavIcon(link.href)}
+                    isActive={Boolean(isActive)}
+                    index={index}
+                    onClick={handleNavClick}
+                  />
+                );
+              })}
+            </motion.ul>
+          </motion.nav>
+
+          {/* Authenticated user */}
+          {isAuthenticated && user && (
+            <motion.div
+              variants={userVariants}
+              className="space-y-5"
+            >
+              {/* Profile card */}
+              <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5 shadow-sm">
+                <motion.div
+                  whileHover={{ scale: 1.04 }}
+                  className={cn(
+                    "relative flex size-11 shrink-0 items-center justify-center",
+                    "overflow-hidden rounded-xl border border-primary/15",
+                    "bg-primary/10",
+                  )}
+                >
+                  {user.image ? (
+                    <Image
+                      src={user.image}
+                      alt=""
+                      fill
+                      className="object-cover"
+                      sizes="44px"
+                    />
+                  ) : (
+                    <User
+                      className="size-5 text-primary"
+                      aria-hidden="true"
+                    />
+                  )}
+
+                  {user.emailVerified && (
+                    <span
+                      className="absolute bottom-0 right-0 flex size-3.5 items-center justify-center rounded-full border-2 border-card bg-emerald-500"
+                      aria-label="Verified email"
+                    >
+                      <Check className="size-2 text-white" />
+                    </span>
+                  )}
+                </motion.div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {user.name || "User"}
+                  </p>
+
+                  <p className="truncate text-xs text-muted-foreground">
+                    @
+                    {user.name?.toLowerCase().replace(/\s+/g, "") ||
+                      user.email?.split("@")[0] ||
+                      "user"}
+                  </p>
+
+                  <SellerStatusBadge
+                    status={user.sellerStatus || "none"}
+                  />
+                </div>
+              </div>
+
+              {/* Account links */}
+              <motion.nav
+                variants={sectionVariants}
+                aria-label="User menu"
+              >
+                <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Account
+                </h3>
+
+                <motion.ul
+                  variants={sheetVariants}
+                  className="space-y-1"
+                  role="list"
+                >
+                  <UserMenuLink
+                    href="/dashboard"
+                    icon={<LayoutDashboard className="size-5" />}
+                    index={0}
+                    onClick={handleNavClick}
+                  >
+                    Dashboard
+                  </UserMenuLink>
+
+                  {canAccessSellerDashboard && (
+                    <UserMenuLink
+                      href="/seller/dashboard"
+                      icon={<Store className="size-5" />}
+                      index={1}
+                      onClick={handleNavClick}
+                    >
+                      Seller Dashboard
+                    </UserMenuLink>
+                  )}
+
+                  <UserMenuLink
+                    href="/dashboard/orders"
+                    icon={<PackageIcon className="size-5" />}
+                    index={2}
+                    onClick={handleNavClick}
+                  >
+                    My Orders
+                  </UserMenuLink>
+
+                  <UserMenuLink
+                    href="/dashboard/wishlist"
+                    icon={<Shield className="size-5" />}
+                    index={3}
+                    onClick={handleNavClick}
+                  >
+                    Wishlist
+                  </UserMenuLink>
+
+                  <UserMenuLink
+                    href="/dashboard/payments"
+                    icon={<CreditCard className="size-5" />}
+                    index={4}
+                    onClick={handleNavClick}
+                  >
+                    Payment Methods
+                  </UserMenuLink>
+
+                  <UserMenuLink
+                    href="/settings"
+                    icon={<Settings className="size-5" />}
+                    index={5}
+                    onClick={handleNavClick}
+                  >
+                    Settings
+                  </UserMenuLink>
+                </motion.ul>
+              </motion.nav>
+
+              {/* Admin links */}
+              {canAccessAdminDashboard && (
+                <motion.nav
+                  variants={sectionVariants}
+                  aria-label="Admin menu"
+                >
+                  <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Administration
+                  </h3>
+
+                  <motion.ul
+                    variants={sheetVariants}
+                    className="space-y-1"
+                    role="list"
+                  >
+                    <UserMenuLink
+                      href="/admin"
+                      icon={<LayoutDashboard className="size-5" />}
+                      index={0}
+                      onClick={handleNavClick}
+                    >
+                      Admin Dashboard
+                    </UserMenuLink>
+
+                    <UserMenuLink
+                      href="/admin/users"
+                      icon={<User className="size-5" />}
+                      index={1}
+                      onClick={handleNavClick}
+                    >
+                      User Management
+                    </UserMenuLink>
+
+                    <UserMenuLink
+                      href="/admin/sellers"
+                      icon={<Store className="size-5" />}
+                      index={2}
+                      onClick={handleNavClick}
+                    >
+                      Seller Management
+                    </UserMenuLink>
+
+                    <UserMenuLink
+                      href="/admin/analytics"
+                      icon={<BarChart2 className="size-5" />}
+                      index={3}
+                      onClick={handleNavClick}
+                    >
+                      Analytics
+                    </UserMenuLink>
+                  </motion.ul>
+                </motion.nav>
+              )}
+
+              {/* Sign out */}
+              <motion.div variants={sectionVariants}>
+                <motion.button
+                  type="button"
+                  onClick={handleSignOut}
+                  whileHover={{ x: 2 }}
+                  whileTap={{ scale: 0.98 }}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-xl",
+                    "border border-destructive/20 bg-destructive/5",
+                    "px-3.5 py-3 text-sm font-medium text-destructive",
+                    "transition-colors hover:bg-destructive/10",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/40",
+                  )}
+                >
+                  <LogOut className="size-5" aria-hidden="true" />
+                  <span>Sign out</span>
+                </motion.button>
+              </motion.div>
+            </motion.div>
+          )}
+
+          {/* Guest actions */}
+          {!isAuthenticated && !isAuthPending && (
+            <motion.div variants={userVariants}>
+              <div className="space-y-2.5">
+                <motion.button
+                  type="button"
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => {
+                    onClose();
+                    router.push("/login");
+                  }}
+                  className={cn(
+                    "flex w-full items-center justify-center gap-2.5",
+                    "rounded-xl bg-primary px-4 py-3",
+                    "text-sm font-semibold text-primary-foreground",
+                    "shadow-md shadow-primary/15 transition-all",
+                    "hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/20",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  )}
+                >
+                  <LogIn className="size-4" aria-hidden="true" />
+                  <span>Sign in</span>
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => {
+                    onClose();
+                    router.push("/register");
+                  }}
+                  className={cn(
+                    "flex w-full items-center justify-center gap-2.5",
+                    "rounded-xl border border-border bg-card px-4 py-3",
+                    "text-sm font-semibold text-foreground",
+                    "transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  )}
+                >
+                  <User className="size-4" aria-hidden="true" />
+                  <span>Create account</span>
+                </motion.button>
+              </div>
+
+              <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
+                By continuing, you agree to our{" "}
+                <Link
+                  href="/terms"
+                  onClick={handleNavClick}
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Terms of Service
+                </Link>{" "}
+                and{" "}
+                <Link
+                  href="/privacy"
+                  onClick={handleNavClick}
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Privacy Policy
+                </Link>
+              </p>
+            </motion.div>
+          )}
+
+          {/* Loading state */}
+          {isAuthPending && (
+            <motion.div
+              variants={userVariants}
+              className="space-y-3"
+            >
+              <Skeleton className="h-16 w-full rounded-2xl" />
+              <Skeleton className="h-10 w-full rounded-xl" />
+              <Skeleton className="h-10 w-full rounded-xl" />
+            </motion.div>
+          )}
+        </motion.div>
+
+        {/* Footer */}
+        <div className="border-t border-border bg-card/70 p-4">
+          <p className="text-center text-xs text-muted-foreground">
+            © {currentYear} Bechedaw, Inc. All rights reserved.
+          </p>
+
+          <div className="mt-2.5 flex items-center justify-center gap-3">
+            <Link
+              href="/privacy"
+              onClick={handleNavClick}
+              className="text-xs text-muted-foreground transition-colors hover:text-primary"
+            >
+              Privacy
+            </Link>
+
+            <span className="text-muted-foreground/40">·</span>
+
+            <Link
+              href="/terms"
+              onClick={handleNavClick}
+              className="text-xs text-muted-foreground transition-colors hover:text-primary"
+            >
+              Terms
+            </Link>
+
+            <span className="text-muted-foreground/40">·</span>
+
+            <Link
+              href="/cookies"
+              onClick={handleNavClick}
+              className="text-xs text-muted-foreground transition-colors hover:text-primary"
+            >
+              Cookies
+            </Link>
           </div>
         </div>
       </SheetContent>
