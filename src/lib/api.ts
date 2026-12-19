@@ -1,6 +1,11 @@
 const API_URL = (
   process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:4000"
 ).replace(/\/+$/, "");
+console.log("[API CONFIG]", {
+  API_URL,
+  endpoint: "/seller-applications",
+  finalURL: `${API_URL}/api/seller-applications`,
+});
 
 interface ApiResponse<T> {
   success: boolean;
