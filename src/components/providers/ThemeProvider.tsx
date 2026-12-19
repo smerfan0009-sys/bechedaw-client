@@ -1,4 +1,3 @@
-
 "use client";
 
 import { ThemeProvider as NextThemesProvider } from "next-themes";
@@ -12,7 +11,7 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
             attribute="class"
             defaultTheme="light"
             enableSystem
-            disableTransitionOnChange={false}
+            disableTransitionOnChange
             storageKey="bechedaw-theme"
             {...props}
         >

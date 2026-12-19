@@ -178,8 +178,8 @@
   }
 
   ::selection {
-    background: #10b981;
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
 
   button,
