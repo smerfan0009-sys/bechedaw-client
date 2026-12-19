@@ -17,6 +17,7 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuLabel,
@@ -127,7 +128,7 @@ function RoleBadge({
       <Icon className="h-3 w-3" strokeWidth={2.4} />
       {role.charAt(0).toUpperCase() + role.slice(1)}
       {role === "seller" && sellerStatus && (
-        <span className="ml-0.5 rounded bg-background/80 px-1.5 py-0.2 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+        <span className="ml-0.5 rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
           {sellerStatus.charAt(0).toUpperCase() + sellerStatus.slice(1)}
         </span>
       )}
@@ -226,7 +227,6 @@ export function UserMenu() {
     );
   }
 
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -276,42 +276,41 @@ export function UserMenu() {
         )}
       >
         {/* User Profile Header */}
-        <DropdownMenuLabel
-          className="px-2 py-2.5 font-normal"
-          style={{ pointerEvents: "none" }}
-        >
-          <div className="flex items-start gap-3">
-            <Avatar className="h-11 w-11 shrink-0 overflow-hidden ring-2 ring-primary/20">
-              <AvatarImage
-                src={user?.image ?? undefined}
-                alt={user?.name ?? "User"}
-                className="h-full w-full object-cover"
-              />
-              <AvatarFallback className="flex h-full w-full items-center justify-center bg-primary text-base font-bold text-primary-foreground">
-                {getInitials(user?.name)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-foreground">
-                {user?.name}
-              </p>
-              <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                {user?.email}
-              </p>
-              <div className="mt-2 flex items-center gap-2">
-                <RoleBadge
-                  role={user?.role || "user"}
-                  sellerStatus={user?.sellerStatus as string | undefined}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="pointer-events-none px-2 py-2.5 font-normal">
+            <div className="flex items-start gap-3">
+              <Avatar className="h-11 w-11 shrink-0 overflow-hidden ring-2 ring-primary/20">
+                <AvatarImage
+                  src={user?.image ?? undefined}
+                  alt={user?.name ?? "User"}
+                  className="h-full w-full object-cover"
                 />
+                <AvatarFallback className="flex h-full w-full items-center justify-center bg-primary text-base font-bold text-primary-foreground">
+                  {getInitials(user?.name)}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-foreground">
+                  {user?.name}
+                </p>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  {user?.email}
+                </p>
+                <div className="mt-2 flex items-center gap-2">
+                  <RoleBadge
+                    role={user?.role || "user"}
+                    sellerStatus={user?.sellerStatus as string | undefined}
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        </DropdownMenuLabel>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
 
         <DropdownMenuSeparator className="my-1.5 bg-border" />
 
         {/* Navigation Items */}
-        <div className="space-y-0.5" role="menu">
+        <DropdownMenuGroup className="space-y-0.5">
           {canAccessAdminDashboard && (
             <MenuLink
               href="/dashboard/admin"
@@ -379,30 +378,32 @@ export function UserMenu() {
           >
             Profile Settings
           </MenuLink>
-        </div>
+        </DropdownMenuGroup>
 
         <DropdownMenuSeparator className="my-1.5 bg-border" />
 
         {/* Logout */}
-        <DropdownMenuItem
-          onClick={handleLogout}
-          className={cn(
-            "group rounded-xl px-2.5 py-2 text-sm text-destructive transition-colors",
-            "hover:bg-destructive/10 focus:bg-destructive/10 focus:text-destructive"
-          )}
-        >
-          <motion.div
-            whileHover={{ x: 3 }}
-            whileTap={{ scale: 0.98 }}
-            transition={{ duration: 0.15 }}
-            className="flex w-full items-center gap-3"
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            onClick={handleLogout}
+            className={cn(
+              "group rounded-xl px-2.5 py-2 text-sm text-destructive transition-colors",
+              "hover:bg-destructive/10 focus:bg-destructive/10 focus:text-destructive"
+            )}
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive transition-colors group-hover:bg-destructive/15">
-              <LogOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            </span>
-            <span className="font-medium">Logout</span>
-          </motion.div>
-        </DropdownMenuItem>
+            <motion.div
+              whileHover={{ x: 3 }}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.15 }}
+              className="flex w-full items-center gap-3"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive transition-colors group-hover:bg-destructive/15">
+                <LogOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </span>
+              <span className="font-medium">Logout</span>
+            </motion.div>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

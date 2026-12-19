@@ -3,7 +3,9 @@ import type { InferUserFromClient } from "better-auth/client";
 import { inferAdditionalFields } from "better-auth/client/plugins";
 
 const clientOptions = {
-  baseURL: process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:4000",
+  baseURL: (
+    process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:4000"
+  ).replace(/\/+$/, ""),
   fetchOptions: {
     credentials: "include" as const,
   },
@@ -19,8 +21,5 @@ const clientOptions = {
 };
 
 export const authClient = createAuthClient(clientOptions);
-
 export type AuthUser = InferUserFromClient<typeof clientOptions>;
-
-// Export the client for direct use
 export const auth = authClient;
