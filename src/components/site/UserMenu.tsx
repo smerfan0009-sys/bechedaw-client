@@ -47,36 +47,37 @@ function MenuLink({
   badgeVariant = "default",
 }: MenuLinkProps) {
   const badgeStyles = {
-    default: "bg-neutral-100 text-neutral-600",
-    premium: "bg-primary-100 text-primary-700",
-    pending: "bg-amber-100 text-amber-700",
+    default: "bg-muted text-muted-foreground",
+    premium: "bg-primary/15 text-primary border border-primary/25",
+    pending:
+      "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25",
   };
 
   return (
     <DropdownMenuItem
       render={<Link href={href} />}
       className={cn(
-        "relative rounded-md px-3 py-2.5 text-sm transition-all duration-150",
-        "hover:bg-neutral-50 focus:bg-neutral-50",
-        "data-[state=open]:animate-in data-[state=open]:fade-in data-[state=open]:zoom-in-95",
-        "data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=closed]:zoom-out-95"
+        "group relative rounded-xl px-2.5 py-2 text-sm transition-all duration-150",
+        "text-foreground hover:bg-accent focus:bg-accent"
       )}
     >
       <motion.div
-        whileHover={{ x: 4 }}
+        whileHover={{ x: 3 }}
         whileTap={{ scale: 0.98 }}
         transition={{ duration: 0.15 }}
         className="flex w-full items-center gap-3"
       >
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-neutral-50 text-neutral-600 transition-colors group-hover:bg-primary-50 group-hover:text-primary-600">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:bg-primary/15 group-hover:text-primary">
           {icon}
         </span>
-        <span className="flex-1 text-neutral-700 font-medium">{children}</span>
+        <span className="flex-1 truncate font-medium text-foreground">
+          {children}
+        </span>
         {badge && (
           <Badge
             variant="secondary"
             className={cn(
-              "text-xs capitalize px-2 py-0.5",
+              "px-2 py-0.5 text-[11px] font-medium capitalize",
               badgeStyles[badgeVariant]
             )}
           >
@@ -88,22 +89,45 @@ function MenuLink({
   );
 }
 
-function RoleBadge({ role, sellerStatus }: { role: string; sellerStatus?: string }) {
+function RoleBadge({
+  role,
+  sellerStatus,
+}: {
+  role: string;
+  sellerStatus?: string;
+}) {
   const roleConfig = {
-    admin: { icon: Crown, bg: "bg-purple-100", text: "text-purple-700", border: "border-purple-200" },
-    seller: { icon: Shield, bg: "bg-emerald-100", text: "text-emerald-700", border: "border-emerald-200" },
-    user: { icon: User, bg: "bg-primary-100", text: "text-primary-700", border: "border-primary-200" },
+    admin: {
+      icon: Crown,
+      classes:
+        "bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30",
+    },
+    seller: {
+      icon: Shield,
+      classes:
+        "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+    },
+    user: {
+      icon: User,
+      classes: "bg-primary/15 text-primary border-primary/30",
+    },
   };
 
-  const config = roleConfig[role as keyof typeof roleConfig] || roleConfig.user;
+  const config =
+    roleConfig[role as keyof typeof roleConfig] || roleConfig.user;
   const Icon = config.icon;
 
   return (
-    <span className={cn("inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border", config.bg, config.text, config.border)}>
-      <Icon className="h-3 w-3" strokeWidth={2.5} />
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+        config.classes
+      )}
+    >
+      <Icon className="h-3 w-3" strokeWidth={2.4} />
       {role.charAt(0).toUpperCase() + role.slice(1)}
       {role === "seller" && sellerStatus && (
-        <span className="ml-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-white/70 text-amber-700">
+        <span className="ml-0.5 rounded bg-background/80 px-1.5 py-0.2 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
           {sellerStatus.charAt(0).toUpperCase() + sellerStatus.slice(1)}
         </span>
       )}
@@ -139,253 +163,246 @@ export function UserMenu() {
 
   if (isPending) {
     return (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="flex items-center gap-2"
-      >
+      <div className="flex items-center gap-2">
         <Skeleton className="h-9 w-9 rounded-full" aria-label="Loading avatar" />
-        <Skeleton className="h-5 w-20 rounded-md" aria-label="Loading name" />
-      </motion.div>
+        <Skeleton
+          className="hidden h-5 w-20 rounded-md sm:block"
+          aria-label="Loading name"
+        />
+      </div>
     );
   }
 
   if (!isAuthenticated) {
     return (
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: "easeOut" }}
+        transition={{ duration: 0.25, ease: "easeOut" }}
         className="flex items-center gap-2"
       >
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
           nativeButton={false}
           render={<Link href="/login" />}
-          className="px-4 py-2 text-sm font-medium text-neutral-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
+          className={cn(
+            "group relative h-9 whitespace-nowrap rounded-full border-border/80 bg-card/70 px-4 text-sm font-medium text-foreground",
+            "transition-all duration-200 hover:border-primary/50 hover:bg-accent hover:text-primary",
+            "active:scale-[0.98]"
+          )}
         >
-          Login
+          <span>Login</span>
         </Button>
+
         <Button
           size="sm"
           nativeButton={false}
           render={<Link href="/register" />}
-          className="px-4 py-2 text-sm font-medium rounded-lg transition-all hover:shadow-md hover:shadow-primary-200"
+          className={cn(
+            "group relative h-9 overflow-hidden whitespace-nowrap rounded-full px-4.5 text-sm font-semibold",
+            "bg-gradient-to-b from-emerald-500 to-emerald-600 text-white",
+            "dark:from-emerald-400 dark:to-emerald-500 dark:text-emerald-950",
+            "shadow-[0_1px_0_0_rgba(255,255,255,0.35)_inset,0_6px_16px_-6px_rgba(5,150,105,0.65)]",
+            "transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_1px_0_0_rgba(255,255,255,0.45)_inset,0_10px_22px_-6px_rgba(16,185,129,0.75)]",
+            "active:translate-y-0 active:scale-[0.98]"
+          )}
         >
-          Get Started
+          <span className="relative z-10 flex items-center gap-1.5">
+            Get Started
+            <span
+              aria-hidden="true"
+              className="inline-block transition-transform duration-200 group-hover:translate-x-0.5"
+            >
+              →
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-500 ease-out group-hover:translate-x-full"
+          />
         </Button>
       </motion.div>
     );
   }
 
+
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger>
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className="relative flex h-9 w-9 rounded-full items-center justify-center p-0 transition-all duration-200 hover:bg-neutral-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
-          aria-label="User menu"
-        >
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={user?.id}
-              initial={{ scale: 0, opacity: 0, rotate: -180 }}
-              animate={{ scale: 1, opacity: 1, rotate: 0 }}
-              exit={{ scale: 0, opacity: 0, rotate: 180 }}
-              transition={{ type: "spring", stiffness: 300, damping: 20 }}
-              className="relative"
-            >
-              <Avatar className="h-9 w-9 overflow-hidden ring-2 ring-white shadow-sm hover:ring-2 hover:ring-primary-200 transition-all duration-200">
-                <AvatarImage
-                  src={user?.image ?? undefined}
-                  alt={user?.name ?? "User"}
-                  className="rounded-full h-full w-full object-cover"
-                />
-                <AvatarFallback
-                  className={cn(
-                    "rounded-full flex items-center justify-center font-bold bg-gradient-to-br from-primary-500 to-primary-700 text-white",
-                    "h-full w-full"
-                  )}
-                >
-                  {getInitials(user?.name)}
-                </AvatarFallback>
-              </Avatar>
-              {/* Online indicator */}
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 border-2 border-white shadow-sm"
-                aria-label="Online"
+      <DropdownMenuTrigger
+        className={cn(
+          "group relative flex h-10 items-center gap-1.5 rounded-full border border-border bg-card pl-0.5 pr-2",
+          "text-foreground transition-all duration-200 hover:border-primary/40 hover:bg-accent",
+          "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        )}
+        aria-label="User menu"
+      >
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={user?.id}
+            initial={{ scale: 0.85, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.85, opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="relative"
+          >
+            <Avatar className="h-9 w-9 overflow-hidden ring-1 ring-border">
+              <AvatarImage
+                src={user?.image ?? undefined}
+                alt={user?.name ?? "User"}
+                className="h-full w-full object-cover"
               />
-            </motion.div>
-          </AnimatePresence>
-          <ChevronDown
-            className="absolute right-0.5 bottom-0.5 h-3.5 w-3.5 text-neutral-400 transition-transform duration-200"
-            aria-hidden="true"
-          />
-        </motion.button>
+              <AvatarFallback className="flex h-full w-full items-center justify-center bg-primary text-xs font-bold text-primary-foreground">
+                {getInitials(user?.name)}
+              </AvatarFallback>
+            </Avatar>
+            <span
+              className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-emerald-500"
+              aria-label="Online"
+            />
+          </motion.div>
+        </AnimatePresence>
+        <ChevronDown
+          className="h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
+          aria-hidden="true"
+        />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
         align="end"
-        className={cn(
-          "w-72 min-w-[288px] p-3",
-          "bg-white/95 backdrop-blur-xl border border-neutral-200/50 shadow-xl",
-          "rounded-2xl ring-1 ring-neutral-200/50",
-          "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:slide-in-from-top-2",
-          "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:slide-out-to-top-2"
-        )}
         sideOffset={10}
+        className={cn(
+          "w-72 min-w-[288px] rounded-2xl border border-border bg-popover/95 p-2.5 text-popover-foreground shadow-xl backdrop-blur-xl"
+        )}
       >
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25, ease: "easeOut" }}
+        {/* User Profile Header */}
+        <DropdownMenuLabel
+          className="px-2 py-2.5 font-normal"
+          style={{ pointerEvents: "none" }}
         >
-          {/* User Profile Header */}
-          <DropdownMenuLabel className="px-2 py-3" style={{ pointerEvents: "none" }}>
-            <div className="flex items-start gap-3">
-              <Avatar className="h-12 w-12 overflow-hidden ring-2 ring-primary-100 shadow-sm">
-                <AvatarImage
-                  src={user?.image ?? undefined}
-                  alt={user?.name ?? "User"}
-                  className="rounded-full h-full w-full object-cover"
+          <div className="flex items-start gap-3">
+            <Avatar className="h-11 w-11 shrink-0 overflow-hidden ring-2 ring-primary/20">
+              <AvatarImage
+                src={user?.image ?? undefined}
+                alt={user?.name ?? "User"}
+                className="h-full w-full object-cover"
+              />
+              <AvatarFallback className="flex h-full w-full items-center justify-center bg-primary text-base font-bold text-primary-foreground">
+                {getInitials(user?.name)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-foreground">
+                {user?.name}
+              </p>
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                {user?.email}
+              </p>
+              <div className="mt-2 flex items-center gap-2">
+                <RoleBadge
+                  role={user?.role || "user"}
+                  sellerStatus={user?.sellerStatus as string | undefined}
                 />
-                <AvatarFallback
-                  className={cn(
-                    "rounded-full flex items-center justify-center font-bold bg-gradient-to-br from-primary-500 to-primary-700 text-white",
-                    "h-full w-full text-xl"
-                  )}
-                >
-                  {getInitials(user?.name)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1 min-w-0 pt-1">
-                <p className="truncate text-base font-semibold text-neutral-900">
-                  {user?.name}
-                </p>
-                <p className="truncate text-sm text-neutral-500 mt-0.5">{user?.email}</p>
-                <div className="mt-2 flex items-center gap-2">
-                  <RoleBadge role={user?.role || "user"} sellerStatus={user?.sellerStatus as string | undefined} />
-                </div>
               </div>
             </div>
-          </DropdownMenuLabel>
+          </div>
+        </DropdownMenuLabel>
 
-          <DropdownMenuSeparator className="my-2 border-neutral-200/50" />
+        <DropdownMenuSeparator className="my-1.5 bg-border" />
 
-          {/* Navigation Items */}
-          <div className="space-y-1" role="menu">
-            {canAccessAdminDashboard && (
+        {/* Navigation Items */}
+        <div className="space-y-0.5" role="menu">
+          {canAccessAdminDashboard && (
+            <MenuLink
+              href="/dashboard/admin"
+              icon={<Crown className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+              badge="Admin"
+              badgeVariant="premium"
+            >
+              Admin Dashboard
+            </MenuLink>
+          )}
+
+          {canAccessSellerDashboard && (
+            <>
               <MenuLink
-                href="/dashboard/admin"
+                href="/dashboard/seller"
                 icon={
-                  <Crown
-                    className="h-4.5 w-4.5"
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
+                  <Store className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                 }
-                badge="Admin"
+                badge="Seller"
                 badgeVariant="premium"
               >
-                Admin Dashboard
+                Seller Dashboard
               </MenuLink>
-            )}
-
-            {canAccessSellerDashboard && (
-              <>
-                <MenuLink
-                  href="/dashboard/seller"
-                  icon={
-                    <Store
-                      className="h-4.5 w-4.5"
-                      strokeWidth={2}
-                      aria-hidden="true"
-                    />
-                  }
-                  badge="Seller"
-                  badgeVariant="premium"
-                >
-                  Seller Dashboard
-                </MenuLink>
-                <MenuLink
-                  href="/dashboard/seller/listings"
-                  icon={
-                    <Package
-                      className="h-4.5 w-4.5"
-                      strokeWidth={2}
-                      aria-hidden="true"
-                    />
-                  }
-                >
-                  My Listings
-                </MenuLink>
-              </>
-            )}
-
-            {!canAccessSellerDashboard && user?.role === "seller" && (
               <MenuLink
-                href="/dashboard/user"
+                href="/dashboard/seller/listings"
                 icon={
-                  <LayoutDashboard
-                    className="h-4.5 w-4.5"
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
+                  <Package className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                 }
-                badge="Pending"
-                badgeVariant="pending"
               >
-                Dashboard (Seller Pending)
+                My Listings
               </MenuLink>
-            )}
+            </>
+          )}
 
+          {!canAccessSellerDashboard && user?.role === "seller" && (
             <MenuLink
-              href="/dashboard/user/orders"
+              href="/dashboard/user"
               icon={
-                <Package className="h-4.5 w-4.5" strokeWidth={2} aria-hidden="true" />
+                <LayoutDashboard
+                  className="h-4 w-4"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
               }
+              badge="Pending"
+              badgeVariant="pending"
             >
-              My Orders
+              Dashboard (Seller Pending)
             </MenuLink>
-            <MenuLink
-              href="/dashboard/user/profile"
-              icon={
-                <Settings className="h-4.5 w-4.5" strokeWidth={2} aria-hidden="true" />
-              }
-            >
-              Profile Settings
-            </MenuLink>
-          </div>
+          )}
 
-          <DropdownMenuSeparator className="my-2 border-neutral-200/50" />
-
-          {/* Logout */}
-          <DropdownMenuItem
-            className={cn(
-              "rounded-md px-3 py-2.5 text-sm text-error-600 hover:bg-error-50",
-              "focus:bg-error-50 focus:text-error-700 transition-colors",
-              "data-[state=open]:animate-in data-[state=open]:fade-in data-[state=open]:zoom-in-95",
-              "data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=closed]:zoom-out-95"
-            )}
-            onClick={handleLogout}
+          <MenuLink
+            href="/dashboard/user/orders"
+            icon={
+              <Package className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            }
           >
-            <motion.div
-              whileHover={{ x: 4 }}
-              whileTap={{ scale: 0.98 }}
-              transition={{ duration: 0.15 }}
-              className="flex w-full items-center gap-3"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-error-50 text-error-600 transition-colors group-hover:bg-error-100">
-                <LogOut className="h-4.5 w-4.5" strokeWidth={2} aria-hidden="true" />
-              </span>
-              <span className="font-medium">Logout</span>
-            </motion.div>
-          </DropdownMenuItem>
-        </motion.div>
+            My Orders
+          </MenuLink>
+          <MenuLink
+            href="/dashboard/user/profile"
+            icon={
+              <Settings className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            }
+          >
+            Profile Settings
+          </MenuLink>
+        </div>
+
+        <DropdownMenuSeparator className="my-1.5 bg-border" />
+
+        {/* Logout */}
+        <DropdownMenuItem
+          onClick={handleLogout}
+          className={cn(
+            "group rounded-xl px-2.5 py-2 text-sm text-destructive transition-colors",
+            "hover:bg-destructive/10 focus:bg-destructive/10 focus:text-destructive"
+          )}
+        >
+          <motion.div
+            whileHover={{ x: 3 }}
+            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.15 }}
+            className="flex w-full items-center gap-3"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive transition-colors group-hover:bg-destructive/15">
+              <LogOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            </span>
+            <span className="font-medium">Logout</span>
+          </motion.div>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
