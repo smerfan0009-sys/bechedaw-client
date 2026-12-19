@@ -397,7 +397,6 @@ export function MobileMenu({
         />
 
         {/* Header */}
-
         <div className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur-xl">
           <Link
             href="/"
@@ -430,64 +429,15 @@ export function MobileMenu({
           </div>
         </div>
 
-
         <motion.div
           initial="hidden"
           animate="visible"
           variants={sheetVariants}
           className="space-y-6 p-4"
         >
-          {/* Search */}
-          <motion.div variants={sectionVariants}>
-            <SearchBar
-              placeholder="Search listings..."
-              className="w-full"
-              onSearch={handleSearch}
-            />
-          </motion.div>
-
-          {/* Main navigation */}
-          <motion.nav
-            variants={sectionVariants}
-            aria-label="Main navigation"
-          >
-            <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Discover
-            </h3>
-
-            <motion.ul
-              variants={sheetVariants}
-              className="space-y-1"
-              role="list"
-            >
-              {navLinks.map((link, index) => {
-                const isActive =
-                  currentPath === link.href ||
-                  (link.href !== "/" &&
-                    currentPath?.startsWith(`${link.href}/`));
-
-                return (
-                  <NavLinkItem
-                    key={link.href}
-                    href={link.href}
-                    label={link.label}
-                    icon={getNavIcon(link.href)}
-                    isActive={Boolean(isActive)}
-                    index={index}
-                    onClick={handleNavClick}
-                  />
-                );
-              })}
-            </motion.ul>
-          </motion.nav>
-
-          {/* Authenticated user */}
+          {/* Profile card (moved to top) */}
           {isAuthenticated && user && (
-            <motion.div
-              variants={userVariants}
-              className="space-y-5"
-            >
-              {/* Profile card */}
+            <motion.div variants={userVariants}>
               <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5 shadow-sm">
                 <motion.div
                   whileHover={{ scale: 1.04 }}
@@ -534,26 +484,65 @@ export function MobileMenu({
                       "user"}
                   </p>
 
-                  <SellerStatusBadge
-                    status={user.sellerStatus || "none"}
-                  />
+                  <SellerStatusBadge status={user.sellerStatus || "none"} />
                 </div>
               </div>
+            </motion.div>
+          )}
 
+          {/* Loading skeleton at top while auth is pending */}
+          {isAuthPending && (
+            <motion.div variants={userVariants}>
+              <Skeleton className="h-16 w-full rounded-2xl" />
+            </motion.div>
+          )}
+
+          {/* Search */}
+          <motion.div variants={sectionVariants}>
+            <SearchBar
+              placeholder="Search listings..."
+              className="w-full"
+              onSearch={handleSearch}
+            />
+          </motion.div>
+
+          {/* Main navigation */}
+          <motion.nav variants={sectionVariants} aria-label="Main navigation">
+            <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Discover
+            </h3>
+
+            <motion.ul variants={sheetVariants} className="space-y-1" role="list">
+              {navLinks.map((link, index) => {
+                const isActive =
+                  currentPath === link.href ||
+                  (link.href !== "/" && currentPath?.startsWith(`${link.href}/`));
+
+                return (
+                  <NavLinkItem
+                    key={link.href}
+                    href={link.href}
+                    label={link.label}
+                    icon={getNavIcon(link.href)}
+                    isActive={Boolean(isActive)}
+                    index={index}
+                    onClick={handleNavClick}
+                  />
+                );
+              })}
+            </motion.ul>
+          </motion.nav>
+
+          {/* Authenticated user menus & sign out */}
+          {isAuthenticated && user && (
+            <motion.div variants={userVariants} className="space-y-5">
               {/* Account links */}
-              <motion.nav
-                variants={sectionVariants}
-                aria-label="User menu"
-              >
+              <motion.nav variants={sectionVariants} aria-label="User menu">
                 <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Account
                 </h3>
 
-                <motion.ul
-                  variants={sheetVariants}
-                  className="space-y-1"
-                  role="list"
-                >
+                <motion.ul variants={sheetVariants} className="space-y-1" role="list">
                   <UserMenuLink
                     href="/dashboard"
                     icon={<LayoutDashboard className="size-5" />}
@@ -614,19 +603,12 @@ export function MobileMenu({
 
               {/* Admin links */}
               {canAccessAdminDashboard && (
-                <motion.nav
-                  variants={sectionVariants}
-                  aria-label="Admin menu"
-                >
+                <motion.nav variants={sectionVariants} aria-label="Admin menu">
                   <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Administration
                   </h3>
 
-                  <motion.ul
-                    variants={sheetVariants}
-                    className="space-y-1"
-                    role="list"
-                  >
+                  <motion.ul variants={sheetVariants} className="space-y-1" role="list">
                     <UserMenuLink
                       href="/admin"
                       icon={<LayoutDashboard className="size-5" />}
@@ -755,13 +737,9 @@ export function MobileMenu({
             </motion.div>
           )}
 
-          {/* Loading state */}
+          {/* Remaining loading state */}
           {isAuthPending && (
-            <motion.div
-              variants={userVariants}
-              className="space-y-3"
-            >
-              <Skeleton className="h-16 w-full rounded-2xl" />
+            <motion.div variants={userVariants} className="space-y-3">
               <Skeleton className="h-10 w-full rounded-xl" />
               <Skeleton className="h-10 w-full rounded-xl" />
             </motion.div>

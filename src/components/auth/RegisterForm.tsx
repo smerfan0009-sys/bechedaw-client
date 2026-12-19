@@ -30,7 +30,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-
 type FieldErrors = Partial<Record<keyof RegisterFormValues, string>>;
 
 const INITIAL_VALUES: RegisterFormValues = {
@@ -225,14 +224,9 @@ export function RegisterForm() {
 
             document.cookie = `bechedaw_signup_role=${values.role}; path=/; max-age=600; SameSite=Lax${secureAttr}`;
 
-            if (typeof window !== "undefined") {
-                window.sessionStorage.setItem(
-                    "bechedaw_oauth_toast",
-                    values.role === "seller" ? "google_seller_signup" : "google_signin"
-                );
-            }
-
-            const callbackURL = getFrontendCallbackUrl("/");
+            const callbackURL = getFrontendCallbackUrl(
+                `/?auth=google_success&role=${values.role}`
+            );
 
             const signInRes = await authClient.signIn.social({
                 provider: "google",
@@ -240,18 +234,12 @@ export function RegisterForm() {
             });
 
             if (signInRes?.error) {
-                if (typeof window !== "undefined") {
-                    window.sessionStorage.removeItem("bechedaw_oauth_toast");
-                }
                 toast.fromApiError(signInRes.error, {
                     fallback: "Google sign-up failed. Please try again.",
                 });
                 setIsGoogleLoading(false);
             }
         } catch (err) {
-            if (typeof window !== "undefined") {
-                window.sessionStorage.removeItem("bechedaw_oauth_toast");
-            }
             toast.fromApiError(err, {
                 fallback: "Google sign-up failed. Please try again.",
             });
@@ -259,7 +247,7 @@ export function RegisterForm() {
         }
     };
 
-    const isBusy = isSubmitting || isGoogleLoading;
+    const isBusy = isSubmitting || isGoogleLoading;;
 
     return (
         <MotionConfig reducedMotion="user">
