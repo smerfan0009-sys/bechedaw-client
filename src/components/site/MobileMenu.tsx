@@ -36,6 +36,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { toast } from "@/lib/toast";
 import { authClient, type AuthUser } from "@/lib/auth-client";
 import { Logo } from "./Logo";
 import { SearchBar } from "./SearchBar";
@@ -356,11 +357,20 @@ export function MobileMenu({
 
   const handleSignOut = async () => {
     try {
-      await authClient.signOut();
+      const res = await authClient.signOut();
+      if (res?.error) {
+        toast.fromApiError(res.error, {
+          fallback: "Couldn't sign you out. Please try again.",
+        });
+        return;
+      }
+      toast.success("Signed out successfully.");
       onClose();
       router.push("/");
+      router.refresh();
     } catch (error) {
       console.error("Sign out failed:", error);
+      toast.error("Couldn't sign you out. Please try again.");
     }
   };
 

@@ -15,3 +15,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+
+- **Notifications:** Use `toast` from `@/lib/toast` (or `@/components/shared/Toast`) for user feedback; never use `alert()`/`window.confirm()` or duplicate inline error banners for the same failure. Keep toast calls at the call site or in `src/lib/api.ts`, never both.
+
+---
+
+Repo-wide guidance (commands, package boundaries, server API shapes, stale-doc warnings) lives in [`../AGENTS.md`](../AGENTS.md) — read it before working across packages.

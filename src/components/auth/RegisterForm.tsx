@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence, MotionConfig } from "motion/react";
+import { motion, MotionConfig } from "motion/react";
 import {
     ShoppingBag,
     Store,
@@ -12,16 +12,14 @@ import {
     CheckCircle2,
     Circle,
     Loader2,
-    AlertCircle,
     ShieldCheck,
     ImageIcon,
-    FileCheck2,
     ArrowRight,
     Sparkles,
     PackageCheck,
     BadgeCheck,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 import {
     registerSchema,
@@ -31,7 +29,6 @@ import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 type FieldErrors = Partial<Record<keyof RegisterFormValues, string>>;
@@ -86,7 +83,6 @@ export function RegisterForm() {
 
     const [values, setValues] = useState<RegisterFormValues>(INITIAL_VALUES);
     const [errors, setErrors] = useState<FieldErrors>({});
-    const [serverError, setServerError] = useState<string | null>(null);
     const [showPassword, setShowPassword] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isGoogleLoading, setIsGoogleLoading] = useState(false);
@@ -107,7 +103,6 @@ export function RegisterForm() {
         if (errors[field]) {
             setErrors((prev) => ({ ...prev, [field]: undefined }));
         }
-        if (serverError) setServerError(null);
     };
 
     const handleRoleChange = (role: "user" | "seller") => {
@@ -119,7 +114,6 @@ export function RegisterForm() {
             businessDescription: undefined,
             nidOrDocument: undefined,
         }));
-        if (serverError) setServerError(null);
     };
 
     const submitSellerApplication = async (data: RegisterFormValues) => {
@@ -137,16 +131,18 @@ export function RegisterForm() {
 
         if (!appRes.ok) {
             const errBody = await appRes.json().catch(() => null);
-            throw new Error(
+            const apiErr = new Error(
+                errBody?.error?.message ||
                 errBody?.message ||
                 "Seller application submission failed. You can retry below or from your dashboard."
             );
+            (apiErr as Error & { payload?: unknown }).payload = errBody;
+            throw apiErr;
         }
     };
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        setServerError(null);
 
         const parsed = registerSchema.safeParse(values);
         if (!parsed.success) {
@@ -158,6 +154,7 @@ export function RegisterForm() {
                 }
             }
             setErrors(nextErrors);
+            toast.error("Please check the highlighted fields.", undefined, "register-validation");
             return;
         }
 
@@ -178,11 +175,9 @@ export function RegisterForm() {
                 });
 
                 if (signUpRes.error) {
-                    const msg =
-                        signUpRes.error.message ||
-                        "Could not create your account. Please check your details.";
-                    setServerError(msg);
-                    toast.error(msg);
+                    toast.fromApiError(signUpRes.error, {
+                        fallback: "Could not create your account. Please check your details.",
+                    });
                     return;
                 }
             }
@@ -192,12 +187,10 @@ export function RegisterForm() {
                     await submitSellerApplication(data);
                 } catch (appErr) {
                     setAccountCreatedPendingApp(true);
-                    const msg =
-                        appErr instanceof Error
-                            ? appErr.message
-                            : "Account created, but seller application failed.";
-                    setServerError(msg);
-                    toast.error(msg);
+                    const payload = (appErr as { payload?: unknown })?.payload;
+                    toast.fromApiError(payload ?? appErr, {
+                        fallback: "Account created, but seller application failed.",
+                    });
                     return;
                 }
 
@@ -213,12 +206,9 @@ export function RegisterForm() {
             router.push("/");
             router.refresh();
         } catch (err) {
-            const message =
-                err instanceof Error
-                    ? err.message
-                    : "Something went wrong during registration.";
-            setServerError(message);
-            toast.error(message);
+            toast.fromApiError(err, {
+                fallback: "Something went wrong during registration.",
+            });
         } finally {
             setIsSubmitting(false);
         }
@@ -226,7 +216,6 @@ export function RegisterForm() {
 
     const handleGoogleSignUp = async () => {
         setIsGoogleLoading(true);
-        setServerError(null);
 
         try {
             const isHttps =
@@ -236,14 +225,36 @@ export function RegisterForm() {
 
             document.cookie = `bechedaw_signup_role=${values.role}; path=/; max-age=600; SameSite=Lax${secureAttr}`;
 
+            if (typeof window !== "undefined") {
+                window.sessionStorage.setItem(
+                    "bechedaw_oauth_toast",
+                    values.role === "seller" ? "google_seller_signup" : "google_signin"
+                );
+            }
+
             const callbackURL = getFrontendCallbackUrl("/");
 
-            await authClient.signIn.social({
+            const signInRes = await authClient.signIn.social({
                 provider: "google",
                 callbackURL,
             });
-        } catch {
-            setServerError("Google sign-up failed. Please try again.");
+
+            if (signInRes?.error) {
+                if (typeof window !== "undefined") {
+                    window.sessionStorage.removeItem("bechedaw_oauth_toast");
+                }
+                toast.fromApiError(signInRes.error, {
+                    fallback: "Google sign-up failed. Please try again.",
+                });
+                setIsGoogleLoading(false);
+            }
+        } catch (err) {
+            if (typeof window !== "undefined") {
+                window.sessionStorage.removeItem("bechedaw_oauth_toast");
+            }
+            toast.fromApiError(err, {
+                fallback: "Google sign-up failed. Please try again.",
+            });
             setIsGoogleLoading(false);
         }
     };
@@ -387,23 +398,6 @@ export function RegisterForm() {
                                 community marketplace.
                             </p>
                         </div>
-
-                        <AnimatePresence>
-                            {serverError && (
-                                <motion.div
-                                    initial={{ opacity: 0, y: -8, height: 0 }}
-                                    animate={{ opacity: 1, y: 0, height: "auto" }}
-                                    exit={{ opacity: 0, y: -8, height: 0 }}
-                                    role="alert"
-                                    className="mb-5 overflow-hidden"
-                                >
-                                    <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 text-sm text-destructive">
-                                        <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                                        <span>{serverError}</span>
-                                    </div>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
 
                         <form onSubmit={handleSubmit} noValidate className="space-y-4">
                             {/* Role Selection */}
@@ -667,12 +661,10 @@ export function RegisterForm() {
                                         id="address"
                                         type="text"
                                         autoComplete="street-address"
-                                        placeholder="Area, City"
+                                        placeholder="Dhaka, Bangladesh"
                                         disabled={isBusy}
                                         value={values.address}
-                                        onChange={(e) =>
-                                            updateField("address", e.target.value)
-                                        }
+                                        onChange={(e) => updateField("address", e.target.value)}
                                         aria-invalid={!!errors.address}
                                         className={inputClass}
                                     />
@@ -684,106 +676,6 @@ export function RegisterForm() {
                                 </div>
                             </div>
 
-                            {/* Seller Application Fields */}
-                            <AnimatePresence initial={false}>
-                                {values.role === "seller" && (
-                                    <motion.div
-                                        initial={{ opacity: 0, height: 0 }}
-                                        animate={{ opacity: 1, height: "auto" }}
-                                        exit={{ opacity: 0, height: 0 }}
-                                        className="overflow-hidden"
-                                    >
-                                        <div className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-                                            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
-                                                <FileCheck2 className="size-4" />
-                                                Seller Verification Details
-                                            </div>
-
-                                            <div className="space-y-1.5">
-                                                <Label htmlFor="businessName">
-                                                    Business / Shop Name *
-                                                </Label>
-                                                <Input
-                                                    id="businessName"
-                                                    type="text"
-                                                    placeholder="e.g. Dhaka Thrift Hub"
-                                                    disabled={isBusy}
-                                                    value={values.businessName}
-                                                    onChange={(e) =>
-                                                        updateField(
-                                                            "businessName",
-                                                            e.target.value
-                                                        )
-                                                    }
-                                                    aria-invalid={!!errors.businessName}
-                                                    className={inputClass}
-                                                />
-                                                {errors.businessName && (
-                                                    <p className="text-xs text-destructive">
-                                                        {errors.businessName}
-                                                    </p>
-                                                )}
-                                            </div>
-
-                                            <div className="space-y-1.5">
-                                                <Label htmlFor="nidOrDocument">
-                                                    NID / Trade License / Doc Ref *
-                                                </Label>
-                                                <Input
-                                                    id="nidOrDocument"
-                                                    type="text"
-                                                    placeholder="NID number or verification link"
-                                                    disabled={isBusy}
-                                                    value={values.nidOrDocument}
-                                                    onChange={(e) =>
-                                                        updateField(
-                                                            "nidOrDocument",
-                                                            e.target.value
-                                                        )
-                                                    }
-                                                    aria-invalid={!!errors.nidOrDocument}
-                                                    className={inputClass}
-                                                />
-                                                {errors.nidOrDocument && (
-                                                    <p className="text-xs text-destructive">
-                                                        {errors.nidOrDocument}
-                                                    </p>
-                                                )}
-                                            </div>
-
-                                            <div className="space-y-1.5">
-                                                <Label htmlFor="businessDescription">
-                                                    Business Description *
-                                                </Label>
-                                                <Textarea
-                                                    id="businessDescription"
-                                                    rows={3}
-                                                    placeholder="What kind of pre-owned items do you plan to sell?"
-                                                    disabled={isBusy}
-                                                    value={values.businessDescription}
-                                                    onChange={(e) =>
-                                                        updateField(
-                                                            "businessDescription",
-                                                            e.target.value
-                                                        )
-                                                    }
-                                                    aria-invalid={
-                                                        !!errors.businessDescription
-                                                    }
-                                                    className="rounded-xl bg-background/80"
-                                                />
-                                                {errors.businessDescription && (
-                                                    <p className="text-xs text-destructive">
-                                                        {errors.businessDescription}
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-
-                            {/* Submit */}
                             <Button
                                 type="submit"
                                 disabled={isBusy}
@@ -792,35 +684,16 @@ export function RegisterForm() {
                                 {isSubmitting ? (
                                     <>
                                         <Loader2 className="mr-2 size-4 animate-spin" />
-                                        {accountCreatedPendingApp
-                                            ? "Resubmitting application..."
-                                            : "Creating account..."}
+                                        Creating account...
                                     </>
                                 ) : (
                                     <>
-                                        {accountCreatedPendingApp
-                                            ? "Retry Seller Application"
-                                            : values.role === "seller"
-                                                ? "Create Account & Apply"
-                                                : "Create Account"}
+                                        Create account
                                         <ArrowRight className="ml-2 size-4" />
                                     </>
                                 )}
                             </Button>
 
-                            {/* Divider */}
-                            <div className="relative py-2">
-                                <div className="absolute inset-0 flex items-center">
-                                    <span className="w-full border-t border-border" />
-                                </div>
-                                <div className="relative flex justify-center text-xs uppercase">
-                                    <span className="bg-card px-2 text-muted-foreground">
-                                        Or continue with
-                                    </span>
-                                </div>
-                            </div>
-
-                            {/* Google OAuth */}
                             <Button
                                 type="button"
                                 variant="outline"
@@ -829,12 +702,16 @@ export function RegisterForm() {
                                 className="h-11 w-full rounded-xl font-medium"
                             >
                                 {isGoogleLoading ? (
-                                    <Loader2 className="mr-2 size-4 animate-spin" />
-                                ) : null}
-                                Continue with Google
+                                    <>
+                                        <Loader2 className="mr-2 size-4 animate-spin" />
+                                        Connecting to Google...
+                                    </>
+                                ) : (
+                                    "Continue with Google"
+                                )}
                             </Button>
 
-                            <p className="pt-2 text-center text-sm text-muted-foreground">
+                            <p className="pt-2 text-center text-xs text-muted-foreground">
                                 Already have an account?{" "}
                                 <Link
                                     href="/login"

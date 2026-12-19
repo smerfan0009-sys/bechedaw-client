@@ -29,6 +29,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { toast } from "@/lib/toast";
 import { authClient } from "@/lib/auth-client";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -147,11 +148,22 @@ export function UserMenu() {
   } = useAuth();
 
   const handleLogout = async () => {
-    await authClient.signOut();
-    router.push("/");
-    router.refresh();
+    try {
+      const res = await authClient.signOut();
+      if (res?.error) {
+        toast.fromApiError(res.error, {
+          fallback: "Couldn't sign you out. Please try again.",
+        });
+        return;
+      }
+      toast.success("Signed out successfully.");
+      router.push("/");
+      router.refresh();
+    } catch (error) {
+      console.error("Sign out failed:", error);
+      toast.error("Couldn't sign you out. Please try again.");
+    }
   };
-
   const getInitials = (name?: string | null) => {
     if (!name) return "U";
     return name
