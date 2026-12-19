@@ -1,9 +1,17 @@
 
 "use client";
 
-import { useState, type ReactNode } from "react";
+import {
+    Suspense,
+    useState,
+    type ReactNode,
+} from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { AnimatePresence, motion, MotionConfig } from "motion/react";
+import {
+    AnimatePresence,
+    motion,
+    MotionConfig,
+} from "motion/react";
 import { X } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
@@ -74,7 +82,7 @@ function DashboardLoading() {
     );
 }
 
-export default function DashboardShell({
+function DashboardContentInner({
     children,
 }: {
     children: ReactNode;
@@ -213,5 +221,19 @@ export default function DashboardShell({
                 </div>
             </div>
         </MotionConfig>
+    );
+}
+
+export default function DashboardShell({
+    children,
+}: {
+    children: ReactNode;
+}) {
+    return (
+        <Suspense fallback={<DashboardLoading />}>
+            <DashboardContentInner>
+                {children}
+            </DashboardContentInner>
+        </Suspense>
     );
 }

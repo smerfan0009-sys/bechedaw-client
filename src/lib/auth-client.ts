@@ -15,6 +15,8 @@ const clientOptions = {
         role: { type: "string", input: false },
         sellerStatus: { type: "string", input: false, required: false },
         isBanned: { type: "boolean", input: false },
+        phone: { type: "string", input: true, required: false },
+        address: { type: "string", input: true, required: false },
       },
     }),
   ],
