@@ -2,6 +2,7 @@
 "use client";
 
 import {
+    useCallback,
     useEffect,
     useRef,
     useState,
@@ -13,9 +14,7 @@ import { motion } from "motion/react";
 import { apiRequest } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import {
-    Camera,
     ImageIcon,
-    ImagePlus,
     Loader2,
     Link2,
     Mail,
@@ -65,6 +64,7 @@ function isValidImageUrl(value: string): boolean {
 
     try {
         const url = new URL(value.trim());
+
         return (
             (url.protocol === "https:" || url.protocol === "http:") &&
             Boolean(url.hostname)
@@ -76,6 +76,9 @@ function isValidImageUrl(value: string): boolean {
 
 export default function ProfilePage() {
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const objectUrlRef = useRef<string | null>(null);
+    const uploadIdRef = useRef(0);
+    const mountedRef = useRef(false);
 
     const [profile, setProfile] = useState<Profile | null>(null);
     const [form, setForm] = useState<ProfileForm>(initialForm);
@@ -91,7 +94,30 @@ export default function ProfilePage() {
 
     const isBusy = isSaving || isUploadingAvatar;
 
-    // Load profile
+    // Revoke temporary object URLs.
+    const revokeObjectUrl = useCallback(() => {
+        if (objectUrlRef.current) {
+            URL.revokeObjectURL(objectUrlRef.current);
+            objectUrlRef.current = null;
+        }
+    }, []);
+
+    // Component lifecycle.
+    useEffect(() => {
+        mountedRef.current = true;
+
+        return () => {
+            mountedRef.current = false;
+            uploadIdRef.current += 1;
+
+            if (objectUrlRef.current) {
+                URL.revokeObjectURL(objectUrlRef.current);
+                objectUrlRef.current = null;
+            }
+        };
+    }, []);
+
+    // Load profile.
     useEffect(() => {
         let active = true;
 
@@ -131,7 +157,7 @@ export default function ProfilePage() {
         };
     }, []);
 
-    // Form field updater
+    // Update form fields.
     function updateField<K extends keyof ProfileForm>(
         field: K,
         value: ProfileForm[K],
@@ -142,19 +168,19 @@ export default function ProfilePage() {
         }));
     }
 
-    // Switch between URL and Upload mode
+    // Switch image source.
     function switchImageMode(mode: "url" | "upload") {
         setImageMode(mode);
         setIsDragging(false);
         setImageLoadError(false);
     }
 
-    // Clear selected image
+    // Clear selected image.
     function clearAvatar() {
-        if (avatarPreview?.startsWith("blob:")) {
-            URL.revokeObjectURL(avatarPreview);
-        }
+        uploadIdRef.current += 1;
+        revokeObjectUrl();
 
+        setIsUploadingAvatar(false);
         setAvatarPreview(null);
         setImageLoadError(false);
         updateField("image", "");
@@ -164,9 +190,9 @@ export default function ProfilePage() {
         }
     }
 
-    // Upload and process avatar
+    // Upload avatar.
     async function processAvatarFile(file?: File) {
-        if (!file) return;
+        if (!file || isBusy) return;
 
         const allowedTypes = [
             "image/jpeg",
@@ -184,7 +210,13 @@ export default function ProfilePage() {
             return;
         }
 
+        const uploadId = ++uploadIdRef.current;
+        const previousImage = form.image;
+
+        revokeObjectUrl();
+
         const localUrl = URL.createObjectURL(file);
+        objectUrlRef.current = localUrl;
 
         setAvatarPreview(localUrl);
         setImageLoadError(false);
@@ -202,48 +234,71 @@ export default function ProfilePage() {
                 },
             );
 
-            const uploadedUrl = result.url?.trim();
-
-            if (!uploadedUrl || !isValidImageUrl(uploadedUrl)) {
-                throw new Error("The server did not return a valid image URL.");
+            if (
+                !mountedRef.current ||
+                uploadId !== uploadIdRef.current
+            ) {
+                return;
             }
 
-            // Replace local preview with the permanent ImgBB URL.
+            const uploadedUrl = result.url?.trim();
+
+            if (
+                !uploadedUrl ||
+                uploadedUrl.length > 2048 ||
+                !isValidImageUrl(uploadedUrl)
+            ) {
+                throw new Error(
+                    "The server did not return a valid image URL.",
+                );
+            }
+
+            revokeObjectUrl();
+
             setAvatarPreview(uploadedUrl);
             updateField("image", uploadedUrl);
-
-            URL.revokeObjectURL(localUrl);
 
             toast.success(
                 "Avatar uploaded successfully. Save changes to update your profile.",
             );
         } catch (error) {
-            URL.revokeObjectURL(localUrl);
+            if (
+                !mountedRef.current ||
+                uploadId !== uploadIdRef.current
+            ) {
+                return;
+            }
 
-            // Restore the previously selected image on failure.
-            setAvatarPreview(form.image || null);
+            revokeObjectUrl();
+
+            setAvatarPreview(previousImage || null);
+            setImageLoadError(false);
 
             toast.fromApiError(error, {
                 fallback: "Failed to upload profile image.",
             });
         } finally {
-            setIsUploadingAvatar(false);
+            if (
+                mountedRef.current &&
+                uploadId === uploadIdRef.current
+            ) {
+                setIsUploadingAvatar(false);
+            }
         }
     }
 
-    // File input handler
+    // File input handler.
     function handleAvatarFileChange(
         event: ChangeEvent<HTMLInputElement>,
     ) {
         const file = event.target.files?.[0];
 
-        // Allow selecting the same file again.
         event.target.value = "";
 
         processAvatarFile(file);
     }
 
-    // Drag and drop handler
+    // Drag and drop handler.
     function handleDrop(event: DragEvent<HTMLDivElement>) {
         event.preventDefault();
         setIsDragging(false);
@@ -253,24 +308,34 @@ export default function ProfilePage() {
         processAvatarFile(event.dataTransfer.files?.[0]);
     }
 
-    // Save profile
+    // Save profile.
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        if (isUploadingAvatar) {
-            toast.error("Please wait until the image upload finishes.");
+        if (isBusy) return;
+
+        const name = form.name.trim();
+        const phone = form.phone.trim();
+        const address = form.address.trim();
+        const image = form.image.trim();
+
+        if (name.length < 2 || name.length > 60) {
+            toast.error("Name must be between 2 and 60 characters.");
             return;
         }
 
-        const image = form.image.trim();
+        if (phone.length > 20) {
+            toast.error("Phone number cannot exceed 20 characters.");
+            return;
+        }
+
+        if (address.length > 200) {
+            toast.error("Address cannot exceed 200 characters.");
+            return;
+        }
 
         if (image.length > 2048 || !isValidImageUrl(image)) {
             toast.error("Please provide a valid image URL.");
-            return;
-        }
-
-        if (form.name.trim().length < 2 || form.name.trim().length > 60) {
-            toast.error("Name must be between 2 and 60 characters.");
             return;
         }
 
@@ -278,9 +343,9 @@ export default function ProfilePage() {
 
         try {
             const payload: ProfileForm = {
-                name: form.name.trim(),
-                phone: form.phone.trim(),
-                address: form.address.trim(),
+                name,
+                phone,
+                address,
                 image,
             };
 
@@ -291,6 +356,10 @@ export default function ProfilePage() {
                     body: JSON.stringify(payload),
                 },
             );
+
+            if (!mountedRef.current) return;
+
+            revokeObjectUrl();
 
             setProfile(result.user);
 
@@ -304,30 +373,45 @@ export default function ProfilePage() {
             setAvatarPreview(result.user.image || null);
             setImageLoadError(false);
 
-            toast.success("Your profile has been updated successfully.");
+            toast.success(
+                "Your profile has been updated successfully.",
+            );
         } catch (error) {
+            if (!mountedRef.current) return;
+
             toast.fromApiError(error, {
                 fallback: "Failed to update your profile.",
             });
         } finally {
-            setIsSaving(false);
+            if (mountedRef.current) {
+                setIsSaving(false);
+            }
         }
     }
 
-    // Reset changes
+    // Reset changes.
     function handleReset() {
-        if (!profile) return;
+        if (!profile || isBusy) return;
+
+        uploadIdRef.current += 1;
+        revokeObjectUrl();
+
+        const restoredImage = profile.image || "";
 
         setForm({
             name: profile.name || "",
             phone: profile.phone || "",
             address: profile.address || "",
-            image: profile.image || "",
+            image: restoredImage,
         });
 
-        setAvatarPreview(profile.image || null);
+        setAvatarPreview(restoredImage || null);
         setImageLoadError(false);
         setIsDragging(false);
+
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
 
         toast.success("Profile changes have been reset.");
     }
@@ -481,6 +565,7 @@ export default function ProfilePage() {
                                             <input
                                                 id="profileImage"
                                                 type="url"
+                                                maxLength={2048}
                                                 placeholder="https://example.com/avatar.jpg"
                                                 disabled={isBusy}
                                                 value={form.image}
@@ -632,10 +717,7 @@ export default function ProfilePage() {
                     <div className="grid gap-5 sm:grid-cols-2">
                         {/* Name */}
                         <div className="space-y-2">
-                            <label
-                                htmlFor="name"
-                                className="text-sm font-medium"
-                            >
+                            <label htmlFor="name" className="text-sm font-medium">
                                 Full Name
                             </label>
 
@@ -659,10 +741,7 @@ export default function ProfilePage() {
 
                         {/* Email */}
                         <div className="space-y-2">
-                            <label
-                                htmlFor="email"
-                                className="text-sm font-medium"
-                            >
+                            <label htmlFor="email" className="text-sm font-medium">
                                 Email Address
                             </label>
 
@@ -685,10 +764,7 @@ export default function ProfilePage() {
 
                         {/* Phone */}
                         <div className="space-y-2">
-                            <label
-                                htmlFor="phone"
-                                className="text-sm font-medium"
-                            >
+                            <label htmlFor="phone" className="text-sm font-medium">
                                 Phone Number
                             </label>
 
@@ -711,10 +787,7 @@ export default function ProfilePage() {
 
                         {/* Address */}
                         <div className="space-y-2 sm:col-span-2">
-                            <label
-                                htmlFor="address"
-                                className="text-sm font-medium"
-                            >
+                            <label htmlFor="address" className="text-sm font-medium">
                                 Address
                             </label>
 
