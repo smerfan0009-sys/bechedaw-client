@@ -201,10 +201,9 @@ function DashboardContentInner({
                         isLoggingOut={isLoggingOut}
                     />
 
+
                     <main className="mx-auto min-h-[calc(100vh-76px)] w-full max-w-[1600px] p-4 sm:p-6 lg:p-8">
-                        {isPending ? (
-                            <DashboardLoading />
-                        ) : (
+                        <div className={isPending ? "hidden" : "block"}>
                             <motion.div
                                 key={pathname}
                                 initial={{ opacity: 0, y: 8 }}
@@ -216,8 +215,11 @@ function DashboardContentInner({
                             >
                                 {children}
                             </motion.div>
-                        )}
+                        </div>
+
+                        {isPending && <DashboardLoading />}
                     </main>
+
                 </div>
             </div>
         </MotionConfig>
