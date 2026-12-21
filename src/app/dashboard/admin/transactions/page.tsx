@@ -1,3 +1,5 @@
+import AdminDashboard from "@/components/dashboard/AdminDashboard";
+
 export default function Page() {
-  return null;
+    return <AdminDashboard section="transactions" />;
 }

@@ -15,6 +15,7 @@ import {
     Store,
     UserRound,
     type LucideIcon,
+    Plus,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -23,7 +24,7 @@ export type DashboardUser = {
     name?: string | null;
     email?: string | null;
     image?: string | null;
-    role?: string;
+    role?: "admin" | "seller" | "user";
 };
 
 type NavigationItem = {
@@ -60,6 +61,49 @@ const mainNavigation: NavigationItem[] = [
     },
 ];
 
+const sellerNavigation: NavigationItem[] = [
+    {
+        label: "Overview",
+        href: "/dashboard/seller",
+        icon: LayoutDashboard,
+    },
+    {
+        label: "My Listings",
+        href: "/dashboard/seller/listings",
+        icon: Package,
+    },
+    {
+        label: "Create Listing",
+        href: "/dashboard/seller/listings/create",
+        icon: Plus,
+    },
+    {
+        label: "My Sales",
+        href: "/dashboard/seller/sales",
+        icon: ShoppingBag,
+    },
+    {
+        label: "My Payments",
+        href: "/dashboard/seller/payments",
+        icon: CreditCard,
+    },
+    {
+        label: "My Profile",
+        href: "/dashboard/seller/profile",
+        icon: UserRound,
+    },
+    {
+        label: "Reviews",
+        href: "/dashboard/seller/reviews",
+        icon: Star,
+    },
+    {
+        label: "Wishlist",
+        href: "/dashboard/seller/wishlist",
+        icon: Heart,
+    },
+};
+
 const accountNavigation: NavigationItem[] = [
     {
         label: "Payments",
@@ -76,6 +120,17 @@ const accountNavigation: NavigationItem[] = [
         href: "/dashboard/user/profile",
         icon: UserRound,
     },
+];
+
+const adminNavigation: NavigationItem[] = [
+    { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard },
+    { label: "Users", href: "/dashboard/admin/users", icon: UserRound },
+    { label: "Sellers", href: "/dashboard/admin/sellers", icon: Store },
+    { label: "Listings", href: "/dashboard/admin/listings", icon: Package },
+    { label: "Categories", href: "/dashboard/admin/categories", icon: Heart },
+    { label: "Orders", href: "/dashboard/admin/orders", icon: ShoppingBag },
+    { label: "Transactions", href: "/dashboard/admin/transactions", icon: CreditCard },
+    { label: "Reviews", href: "/dashboard/admin/reviews", icon: Star },
 ];
 
 function getInitials(name?: string | null) {
@@ -107,7 +162,7 @@ function UserAvatar({
                 />
             ) : (
                 getInitials(user?.name)
-            )}
+            )
         </div>
     );
 }
@@ -123,10 +178,9 @@ function NavigationLink({
     const Icon = item.icon;
 
     const isActive =
-        item.href === "/dashboard/user"
+        item.href === "/dashboard/user" || item.href === "/dashboard/admin"
             ? pathname === item.href
-            : pathname === item.href ||
-            pathname.startsWith(`${item.href}/`);
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
     return (
         <Link
@@ -161,6 +215,11 @@ export default function Sidebar({
     user,
     onNavigate,
 }: SidebarProps) {
+    const userRole = user?.role || "user";
+    const isAdmin = userRole === "admin";
+    const isSeller = userRole === "seller";
+    const isUser = userRole === "user";
+
     return (
         <div className="flex h-full flex-col border-r border-sidebar-border bg-sidebar px-4 py-5">
             {/* Brand */}
@@ -170,10 +229,7 @@ export default function Sidebar({
                 className="group mb-9 flex items-center gap-3 px-2"
             >
                 <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 transition-transform duration-200 group-hover:-rotate-6">
-                    <ShoppingBag
-                        className="size-5"
-                        strokeWidth={2}
-                    />
+                    <ShoppingBag className="size-5" strokeWidth={2} />
                 </div>
 
                 <div>
@@ -182,7 +238,7 @@ export default function Sidebar({
                     </p>
 
                     <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.17em] text-muted-foreground">
-                        Buyer Workspace
+                        {isAdmin ? "Admin Workspace" : isSeller ? "Seller Workspace" : "Buyer Workspace"}
                     </p>
                 </div>
             </Link>
@@ -195,17 +251,34 @@ export default function Sidebar({
                     </p>
 
                     <div className="space-y-1">
-                        {mainNavigation.map((item) => (
-                            <NavigationLink
-                                key={item.href}
-                                item={item}
-                                onNavigate={onNavigate}
-                            />
-                        ))}
+                        {isAdmin
+                            ? adminNavigation.map((item) => (
+                                <NavigationLink
+                                    key={item.href}
+                                    item={item}
+                                    onNavigate={onNavigate}
+                                />
+                            ))
+                            : isSeller
+                            ? sellerNavigation.map((item) => (
+                                <NavigationLink
+                                    key={item.href}
+                                    item={item}
+                                    onNavigate={onNavigate}
+                                />
+                            ))
+                            : mainNavigation.map((item) => (
+                                <NavigationLink
+                                    key={item.href}
+                                    item={item}
+                                    onNavigate={onNavigate}
+                                />
+                            ))}
                     </div>
                 </div>
+            </nav>
 
-                {/* Account Navigation */}
+            {isUser && (
                 <div className="space-y-2">
                     <p className="px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
                         Account
@@ -221,33 +294,34 @@ export default function Sidebar({
                         ))}
                     </div>
                 </div>
-            </nav>
+            )}
 
-            {/* Seller Promotion */}
-            <div className="mb-4 overflow-hidden rounded-2xl border border-primary/15 bg-primary/[0.06] p-4">
-                <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Store className="size-4" />
+            {isSeller && (
+                <div className="mb-4 overflow-hidden rounded-2xl border border-primary/15 bg-primary/[0.06] p-4">
+                    <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                        <Store className="size-4" />
+                    </div>
+
+                    <h3 className="mt-3 text-sm font-semibold text-sidebar-foreground">
+                        Start selling today
+                    </h3>
+
+                    <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                        Turn your unused products into new opportunities.
+                    </p>
+
+                    <Link
+                        href="/dashboard/user/become-seller"
+                        onClick={onNavigate}
+                        className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary transition-colors hover:text-primary/75"
+                    >
+                        Become a seller
+                        <ArrowUpRight className="size-3.5" />
+                    </Link>
                 </div>
+            )}
 
-                <h3 className="mt-3 text-sm font-semibold text-sidebar-foreground">
-                    Start selling today
-                </h3>
-
-                <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-                    Turn your unused products into new opportunities.
-                </p>
-
-                <Link
-                    href="/dashboard/user/become-seller"
-                    onClick={onNavigate}
-                    className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary transition-colors hover:text-primary/75"
-                >
-                    Become a seller
-                    <ArrowUpRight className="size-3.5" />
-                </Link>
-            </div>
-
-            {/* User Profile */}
+            {/* User Profile - show for all roles */}
             <Link
                 href="/dashboard/user/profile"
                 onClick={onNavigate}

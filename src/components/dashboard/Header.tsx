@@ -19,6 +19,8 @@ type HeaderProps = {
     onMenuClick: () => void;
     onLogout: () => void;
     isLoggingOut: boolean;
+    isAdmin?: boolean;
+    isSeller?: boolean;
 };
 
 function getInitials(name?: string | null) {
@@ -79,7 +81,7 @@ export default function Header({
                     <div className="min-w-0">
                         <div className="mb-0.5 hidden items-center gap-2 sm:flex">
                             <span className="text-[11px] font-medium text-muted-foreground">
-                                Buyer Dashboard
+                                {isAdmin ? "Admin Dashboard" : isSeller ? "Seller Dashboard" : "Buyer Dashboard"}
                             </span>
 
                             <span className="size-1 rounded-full bg-primary/50" />
@@ -90,7 +92,7 @@ export default function Header({
                         </div>
 
                         <h1 className="truncate text-lg font-bold tracking-tight text-foreground sm:text-xl">
-                            {title}
+                            {title} {user?.role && user.role !== "user" && <span className="text-[0.8em] ms-1 font-normal">({user.role.toUpperCase()})</span>}
                         </h1>
                     </div>
                 </div>

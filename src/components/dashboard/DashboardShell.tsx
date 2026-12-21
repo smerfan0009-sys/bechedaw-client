@@ -25,6 +25,13 @@ import Header from "./Header";
 
 function getPageTitle(pathname: string) {
     const pages = [
+        { href: "/dashboard/admin/users", title: "Users" },
+        { href: "/dashboard/admin/sellers", title: "Sellers" },
+        { href: "/dashboard/admin/listings", title: "Listings" },
+        { href: "/dashboard/admin/categories", title: "Categories" },
+        { href: "/dashboard/admin/orders", title: "Orders" },
+        { href: "/dashboard/admin/transactions", title: "Transactions" },
+        { href: "/dashboard/admin/reviews", title: "Reviews" },
         {
             href: "/dashboard/user/orders",
             title: "My Orders",
