@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -10,12 +9,12 @@ import {
     Heart,
     LayoutDashboard,
     Package,
+    Plus,
     ShoppingBag,
     Star,
     Store,
     UserRound,
     type LucideIcon,
-    Plus,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -24,7 +23,7 @@ export type DashboardUser = {
     name?: string | null;
     email?: string | null;
     image?: string | null;
-    role?: "admin" | "seller" | "user";
+    role?: string;
 };
 
 type NavigationItem = {
@@ -83,26 +82,16 @@ const sellerNavigation: NavigationItem[] = [
         icon: ShoppingBag,
     },
     {
-        label: "My Payments",
-        href: "/dashboard/seller/payments",
-        icon: CreditCard,
+        label: "My Purchases",
+        href: "/dashboard/seller/purchases",
+        icon: ShoppingBag,
     },
     {
-        label: "My Profile",
+        label: "Profile Settings",
         href: "/dashboard/seller/profile",
         icon: UserRound,
     },
-    {
-        label: "Reviews",
-        href: "/dashboard/seller/reviews",
-        icon: Star,
-    },
-    {
-        label: "Wishlist",
-        href: "/dashboard/seller/wishlist",
-        icon: Heart,
-    },
-};
+];
 
 const accountNavigation: NavigationItem[] = [
     {
@@ -162,7 +151,7 @@ function UserAvatar({
                 />
             ) : (
                 getInitials(user?.name)
-            )
+            )}
         </div>
     );
 }
@@ -178,9 +167,14 @@ function NavigationLink({
     const Icon = item.icon;
 
     const isActive =
-        item.href === "/dashboard/user" || item.href === "/dashboard/admin"
+        item.href === "/dashboard/user" ||
+            item.href === "/dashboard/admin" ||
+            item.href === "/dashboard/seller"
             ? pathname === item.href
-            : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            : (pathname === item.href || pathname.startsWith(`${item.href}/`)) &&
+              !(item.href === "/dashboard/seller/listings" &&
+                (pathname === "/dashboard/seller/listings/create" ||
+                 pathname.startsWith("/dashboard/seller/listings/create/")));
 
     return (
         <Link
@@ -260,20 +254,20 @@ export default function Sidebar({
                                 />
                             ))
                             : isSeller
-                            ? sellerNavigation.map((item) => (
-                                <NavigationLink
-                                    key={item.href}
-                                    item={item}
-                                    onNavigate={onNavigate}
-                                />
-                            ))
-                            : mainNavigation.map((item) => (
-                                <NavigationLink
-                                    key={item.href}
-                                    item={item}
-                                    onNavigate={onNavigate}
-                                />
-                            ))}
+                                ? sellerNavigation.map((item) => (
+                                    <NavigationLink
+                                        key={item.href}
+                                        item={item}
+                                        onNavigate={onNavigate}
+                                    />
+                                ))
+                                : mainNavigation.map((item) => (
+                                    <NavigationLink
+                                        key={item.href}
+                                        item={item}
+                                        onNavigate={onNavigate}
+                                    />
+                                ))}
                     </div>
                 </div>
             </nav>
@@ -299,23 +293,23 @@ export default function Sidebar({
             {isSeller && (
                 <div className="mb-4 overflow-hidden rounded-2xl border border-primary/15 bg-primary/[0.06] p-4">
                     <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                        <Store className="size-4" />
+                        <Plus className="size-4" />
                     </div>
 
                     <h3 className="mt-3 text-sm font-semibold text-sidebar-foreground">
-                        Start selling today
+                        List a new product
                     </h3>
 
                     <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-                        Turn your unused products into new opportunities.
+                        Add fresh inventory to reach more buyers.
                     </p>
 
                     <Link
-                        href="/dashboard/user/become-seller"
+                        href="/dashboard/seller/listings/create"
                         onClick={onNavigate}
                         className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary transition-colors hover:text-primary/75"
                     >
-                        Become a seller
+                        Create listing
                         <ArrowUpRight className="size-3.5" />
                     </Link>
                 </div>
@@ -323,7 +317,7 @@ export default function Sidebar({
 
             {/* User Profile - show for all roles */}
             <Link
-                href="/dashboard/user/profile"
+                href={isSeller ? "/dashboard/seller/profile" : "/dashboard/user/profile"}
                 onClick={onNavigate}
                 className="flex min-w-0 items-center gap-3 rounded-xl border border-sidebar-border bg-background/50 p-3 transition-colors hover:bg-sidebar-accent"
             >
