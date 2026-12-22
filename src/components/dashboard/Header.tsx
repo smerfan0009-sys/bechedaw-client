@@ -18,8 +18,6 @@ type HeaderProps = {
     onMenuClick: () => void;
     onLogout: () => void;
     isLoggingOut: boolean;
-    isAdmin?: boolean;
-    isSeller?: boolean;
 };
 
 function getInitials(name?: string | null) {
@@ -33,43 +31,30 @@ function getInitials(name?: string | null) {
         .join("");
 }
 
-function Avatar({
-    user,
+function Avatar({    user,
 }: {
     user: DashboardUser | null;
 }) {
-    return (
-        <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-primary/15 bg-primary/10 text-sm font-bold text-primary">
-            {user?.image ? (
-                <Image
+    return (        <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-primary/15 bg-primary/10 text-sm font-bold text-primary">
+            {user?.image ? (                <Image
                     src={user.image}
                     alt={user.name || "User avatar"}
                     fill
                     sizes="40px"
                     unoptimized
                     className="object-cover"
-                />
-            ) : (
-                getInitials(user?.name)
-            )}
-        </div>
-    );
+                />            ) : (                getInitials(user?.name)
+            )}        </div>    );
 }
 
-export default function Header({
-    user,
+export default function Header({    user,
     title,
     onMenuClick,
     onLogout,
-    isLoggingOut,
-    isAdmin,
-    isSeller,
-}: HeaderProps) {
-    const resolvedIsAdmin = isAdmin ?? user?.role === "admin";
-    const resolvedIsSeller = isSeller ?? user?.role === "seller";
-    const roleLabel = resolvedIsAdmin
+    isLoggingOut,}: HeaderProps) {
+    const roleLabel = user?.role === "admin"
         ? "Admin"
-        : resolvedIsSeller
+        : user?.role === "seller"
             ? "Seller"
             : "Buyer";
 
@@ -90,9 +75,9 @@ export default function Header({
                     <div className="min-w-0">
                         <div className="mb-0.5 hidden items-center gap-2 sm:flex">
                             <span className="text-[11px] font-medium text-muted-foreground">
-                                {resolvedIsAdmin
+                                {user?.role === "admin"
                                     ? "Admin Dashboard"
-                                    : resolvedIsSeller
+                                    : user?.role === "seller"
                                         ? "Seller Dashboard"
                                         : "Buyer Dashboard"}
                             </span>
@@ -160,7 +145,7 @@ export default function Header({
                             </div>
 
                             <Link
-                                href={resolvedIsSeller ? "/dashboard/seller/profile" : "/dashboard/user/profile"}
+                                href={user?.role === "seller" ? "/dashboard/seller/profile" : "/dashboard/user/profile"}
                                 className="mt-2 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-medium transition-colors hover:bg-accent"
                             >
                                 <UserRound className="size-4 text-muted-foreground" />

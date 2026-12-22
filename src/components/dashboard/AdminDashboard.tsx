@@ -60,7 +60,17 @@ export default function AdminDashboard({ section }: { section: Section }) {
     apiRequest<unknown>(endpoint).then(result => {
       if (active) setData(result);
     }).catch(err => {
-      if (active) setError(err instanceof Error ? err.message : "Unable to load data.");
+      if (active) {
+        const errMsg = err instanceof Error ? err.message : "Unable to load data.";
+        if (err instanceof Error && err.message.includes("401")) {
+          toast.error("Session expired. Please log in again.");
+        } else if (err instanceof Error && err.message.includes("403")) {
+          toast.error("Insufficient permissions to access admin dashboard.");
+        } else {
+          toast.error(errMsg);
+        }
+        setError(errMsg);
+      }
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [section, revision]);
@@ -81,7 +91,8 @@ export default function AdminDashboard({ section }: { section: Section }) {
       toast.success("Action completed.");
       setAction(null); setRevision(v => v + 1);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Action failed.");
+      const errMsg = err instanceof Error ? err.message : "Action failed.";
+      toast.error(errMsg);
     } finally { setBusy(false); }
   }
   const obj = (data && typeof data === "object" ? data : {}) as Row;
@@ -95,44 +106,47 @@ export default function AdminDashboard({ section }: { section: Section }) {
   return <div className="space-y-6">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h1 className="text-2xl font-semibold tracking-tight">{titles[section]}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Admin dashboard</p></div>
+        <p className="mt-1 text-sm text-muted-foreground">Admin dashboard</p></div>
       {section === "categories" && <button className={button} onClick={() => open({ label: "Create category", path: "/categories", method: "POST" })}>Create category</button>}
     </div>
     {!endpoints[section] ? <div className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">The admin {section} API is currently unavailable.</div>
-    : loading ? <div className="space-y-3" aria-label="Loading">{[1,2,3].map(i => <div key={i} className="h-20 animate-pulse rounded-2xl bg-muted" />)}</div>
-    : error ? <div className="rounded-2xl border border-border bg-card p-6"><p role="alert">{error}</p><button className={button + " mt-3"} onClick={() => setRevision(v => v + 1)}>Retry</button></div>
-    : section === "overview" ? <>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{metrics.map(([title, key]) =>
-        <div key={key} className="rounded-2xl border border-border bg-card p-5"><p className="text-sm text-muted-foreground">{title}</p><p className="mt-2 text-2xl font-semibold">{label(obj[key])}</p></div>)}</div>
-      {[["Top categories", "topCategories"], ["Active sellers", "activeSellers"]].map(([title, key]) =>
-        <section key={key} className="rounded-2xl border border-border bg-card p-5"><h2 className="mb-3 font-semibold">{title}</h2>
-          {rows(obj[key]).length ? rows(obj[key]).map((r, i) => <div key={i} className="flex justify-between border-t border-border py-3 text-sm"><span>{label(r.name)}</span><span>{label(r.listingCount ?? r.orderCount)}</span></div>) : <p className="text-sm text-muted-foreground">No data available.</p>}
-        </section>)}
-    </> : <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap gap-3">
-        <input className={input + " min-w-0 flex-1"} placeholder="Search" aria-label="Search" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
-        {statuses.length > 0 && <select className={input} aria-label="Filter status" value={filter} onChange={e => { setFilter(e.target.value); setPage(1); }}><option>All</option>{statuses.map(s => <option key={s}>{s}</option>)}</select>}
-      </div>
-      {filtered.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No records found.</p> :
-        <div className="divide-y divide-border">{filtered.slice((current - 1) * 10, current * 10).map((r, i) => {
-          const key = id(r);
-          const slugKey = String(r.slug ?? key);
-          return <div key={key || i} className="flex flex-wrap items-center justify-between gap-3 py-4">
-            <div className="min-w-0"><p className="break-words font-medium">{label(r.name ?? r.title ?? r.userId ?? r.email ?? r.transactionId ?? key)}</p>
-              <p className="break-words text-sm text-muted-foreground">{label(r.email ?? r.status ?? r.slug ?? r.amount)}</p></div>
-            <div className="flex flex-wrap gap-2">
-              {section === "sellers" && key && String(r.status).toLowerCase() === "pending" && <>
-                <button className={button} onClick={() => open({ label: "Approve", path: "/seller-applications/" + key + "/approve", method: "PATCH" })}>Approve</button>
-                <button className={button} onClick={() => open({ label: "Reject", path: "/seller-applications/" + key + "/reject", method: "PATCH", reason: true })}>Reject</button></>}
-              {section === "categories" && slugKey && <>
-                <button className={button} onClick={() => open({ label: "Edit category", path: "/categories/" + encodeURIComponent(slugKey), method: "PUT", category: r })}>Edit</button>
-                <button className={button} onClick={() => open({ label: "Delete category", path: "/categories/" + encodeURIComponent(slugKey), method: "DELETE" })}>Delete</button></>}
-              {section === "listings" && key && <button className={button} onClick={() => open({ label: "Toggle featured", path: "/listings/" + key + "/toggle-featured", method: "PATCH" })}>Toggle featured</button>}
+      : loading ? <div className="space-y-3" aria-label="Loading">{[1, 2, 3].map(i => <div key={i} className="h-20 animate-pulse rounded-2xl bg-muted" />)}</div>
+        : error ? <div className="rounded-2xl border border-border bg-card p-6"><p role="alert">{error}</p><button className={button + " mt-3"} onClick={() => setRevision(v => v + 1)}>Retry</button></div>
+          : section === "overview" ? <>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{metrics.map(([title, key]) =>
+              <div key={key} className="rounded-2xl border border-border bg-card p-5"><p className="text-sm text-muted-foreground">{title}</p><p className="mt-2 text-2xl font-semibold">{label(obj[key])}</p></div>)}</div>
+            {[["Top categories", "topCategories"], ["Active sellers", "activeSellers"]].map(([title, key]) =>
+              <section key={key} className="rounded-2xl border border-border bg-card p-5"><h2 className="mb-3 font-semibold">{title}</h2>
+                {rows(obj[key]).length ? rows(obj[key]).map((r, i) => <div key={i} className="flex justify-between border-t border-border py-3 text-sm"><span>{label(r.name)}</span><span>{label(r.listingCount ?? r.orderCount)}</span></div>) : <p className="text-sm text-muted-foreground">No data available.</p>}
+              </section>
+            )}
+          </> : <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+            <div className="mb-4 flex flex-wrap gap-3">
+              <input className={input + " min-w-0 flex-1"} placeholder="Search" aria-label="Search" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+              {statuses.length > 0 && <select className={input} aria-label="Filter status" value={filter} onChange={e => { setFilter(e.target.value); setPage(1); }}><option>All</option>{statuses.map(s => <option key={s}>{s}</option>)}</select>}
             </div>
-          </div>;
-        })}</div>}
-      <div className="mt-4 flex items-center justify-between text-sm"><button className={button} disabled={current <= 1} onClick={() => setPage(current - 1)}>Previous</button><span>{current} / {pageCount}</span><button className={button} disabled={current >= pageCount} onClick={() => setPage(current + 1)}>Next</button></div>
-    </section>}
+            {filtered.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No records found.</p> :
+              <div className="divide-y divide-border">{filtered.slice((current - 1) * 10, current * 10).map((r, i) => {
+                const key = id(r);
+                const slugKey = String(r.slug ?? key);
+                return <div key={key || i} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                  <div className="min-w-0"><p className="break-words font-medium">{label(r.name ?? r.title ?? r.userId ?? r.email ?? r.transactionId ?? key)}</p>
+                    <p className="break-words text-sm text-muted-foreground">{label(r.email ?? r.status ?? r.slug ?? r.amount)}</p></div>
+                  <div className="flex flex-wrap gap-2">
+                    {section === "sellers" && key && String(r.status).toLowerCase() === "pending" && <>
+                      <button className={button} onClick={() => open({ label: "Approve", path: "/seller-applications/" + key + "/approve", method: "PATCH" })}>Approve</button>
+                      <button className={button} onClick={() => open({ label: "Reject", path: "/seller-applications/" + key + "/reject", method: "PATCH", reason: true })}>Reject</button></>
+                    }
+                    {section === "categories" && slugKey && <>
+                      <button className={button} onClick={() => open({ label: "Edit category", path: "/categories/" + encodeURIComponent(slugKey), method: "PUT", category: r })}>Edit</button>
+                      <button className={button} onClick={() => open({ label: "Delete category", path: "/categories/" + encodeURIComponent(slugKey), method: "DELETE" })}>Delete</button></>
+                    }
+                    {section === "listings" && key && <button className={button} onClick={() => open({ label: "Toggle featured", path: "/listings/" + key + "/toggle-featured", method: "PATCH" })}>Toggle featured</button>}
+                  </div>
+                </div>;
+              })}</div>}
+            <div className="mt-4 flex items-center justify-between text-sm"><button className={button} disabled={current <= 1} onClick={() => setPage(current - 1)}>Previous</button><span>{current} / {pageCount}</span><button className={button} disabled={current >= pageCount} onClick={() => setPage(current + 1)}>Next</button></div>
+          </section>}
     {action && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <form role="dialog" aria-modal="true" aria-label={action.label} onSubmit={submit} className="w-full max-w-md space-y-4 rounded-2xl border border-border bg-card p-6">
         <h2 className="text-lg font-semibold">{action.label}</h2>
@@ -145,4 +159,3 @@ export default function AdminDashboard({ section }: { section: Section }) {
       </form></div>}
   </div>;
 }
-
