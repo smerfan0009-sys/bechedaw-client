@@ -17,7 +17,7 @@ export default function Error({
         </h1>
 
         <p className="text-lg leading-relaxed text-gray-600 dark:text-gray-400">
-          Something went wrong on our end. We've been notified and are looking into it.
+          Something went wrong on our end. We&apos;ve been notified and are looking into it.
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4">

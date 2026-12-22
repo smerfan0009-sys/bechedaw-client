@@ -1,6 +1,3 @@
-import { ShoppingCart } from "lucide-react";
-import SellerSection from "@/components/dashboard/SellerSection";
+import SellerOrders from "@/components/dashboard/SellerOrders";
 
-export default function Page() {
-  return <SellerSection title="My Purchases" description="View your purchase history." icon={ShoppingCart} />;
-}
+export default function PurchasesPage() { return <SellerOrders mode="purchases" />; }

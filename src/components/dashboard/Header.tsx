@@ -31,27 +31,27 @@ function getInitials(name?: string | null) {
         .join("");
 }
 
-function Avatar({    user,
+function Avatar({ user,
 }: {
     user: DashboardUser | null;
 }) {
-    return (        <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-primary/15 bg-primary/10 text-sm font-bold text-primary">
-            {user?.image ? (                <Image
-                    src={user.image}
-                    alt={user.name || "User avatar"}
-                    fill
-                    sizes="40px"
-                    unoptimized
-                    className="object-cover"
-                />            ) : (                getInitials(user?.name)
-            )}        </div>    );
+    return (<div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-primary/15 bg-primary/10 text-sm font-bold text-primary">
+        {user?.image ? (<Image
+            src={user.image}
+            alt={user.name || "User avatar"}
+            fill
+            sizes="40px"
+            unoptimized
+            className="object-cover"
+        />) : (getInitials(user?.name)
+        )}        </div>);
 }
 
-export default function Header({    user,
+export default function Header({ user,
     title,
     onMenuClick,
     onLogout,
-    isLoggingOut,}: HeaderProps) {
+    isLoggingOut, }: HeaderProps) {
     const roleLabel = user?.role === "admin"
         ? "Admin"
         : user?.role === "seller"

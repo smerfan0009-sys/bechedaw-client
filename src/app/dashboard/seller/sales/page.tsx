@@ -1,6 +1,3 @@
-import { ShoppingBag } from "lucide-react";
-import SellerSection from "@/components/dashboard/SellerSection";
+import SellerOrders from "@/components/dashboard/SellerOrders";
 
-export default function Page() {
-  return <SellerSection title="My Sales" description="View your sales activity." icon={ShoppingBag} />;
-}
+export default function SalesPage() { return <SellerOrders mode="sales" />; }

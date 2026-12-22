@@ -11,13 +11,13 @@ export default function UnauthorizedPage() {
         </h1>
 
         <p className="text-lg leading-relaxed text-gray-600 dark:text-gray-400">
-          You don't have permission to view this page. This may be because:
+          You don&apos;t have permission to view this page. This may be because:
         </p>
 
         <ul className="flex flex-col sm:flex-row gap-4 text-sm text-gray-600 dark:text-gray-400">
           <li>• Your session has expired</li>
-          <li>• Your account role doesn't allow access to this area</li>
-          <li>• You're trying to access an admin route as a buyer or seller</li>
+          <li>• Your account role doesn&apos;t allow access to this area</li>
+          <li>• You&apos;re trying to access an admin route as a buyer or seller</li>
         </ul>
 
         <div className="flex flex-col sm:flex-row gap-4">

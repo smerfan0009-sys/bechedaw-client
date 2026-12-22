@@ -17,6 +17,12 @@ interface ApiResponse<T> {
   };
 }
 
+export class ApiError extends Error {
+  constructor(message: string, public readonly code?: string) {
+    super(message);
+  }
+}
+
 export async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {},
@@ -35,8 +41,9 @@ export async function apiRequest<T>(
   const result = (await response.json()) as ApiResponse<T>;
 
   if (!response.ok || !result.success) {
-    throw new Error(
+    throw new ApiError(
       result.error?.message || result.message || "Something went wrong.",
+      result.error?.code,
     );
   }
 
