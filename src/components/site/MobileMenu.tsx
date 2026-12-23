@@ -30,7 +30,6 @@ import { useTheme } from "next-themes";
 import {
   Sheet,
   SheetContent,
-  SheetClose,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
@@ -544,7 +543,7 @@ export function MobileMenu({
 
                 <motion.ul variants={sheetVariants} className="space-y-1" role="list">
                   <UserMenuLink
-                    href="/dashboard"
+                    href="/dashboard/admin"
                     icon={<LayoutDashboard className="size-5" />}
                     index={0}
                     onClick={handleNavClick}

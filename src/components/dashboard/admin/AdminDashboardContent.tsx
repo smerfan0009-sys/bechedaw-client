@@ -178,8 +178,8 @@ export default function AdminDashboardContent(props: {
     <div className="mb-4 flex flex-wrap gap-3">
       <input
         aria-label="Search"
-        placeholder="Search"
-        className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm"
+        placeholder={section === "users" ? "Search users" : "Search"}
+        className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         value={search}
         onChange={(e) => {
           setSearch(e.target.value);
@@ -295,7 +295,7 @@ export default function AdminDashboardContent(props: {
                 return (
                   <tr
                     key={id || i}
-                    className="border-b border-border last:border-0"
+                    className={section === "users" ? "border-b border-border transition-colors last:border-0 hover:bg-muted/40" : "border-b border-border last:border-0"}
                   >
                     {userColumns.map(([title, key]) => {
                       if (key === "__actions__") {
