@@ -22,6 +22,7 @@ import Sidebar, {
 } from "./Sidebar";
 
 import Header from "./Header";
+import { useHydrated } from "@/lib/use-hydrated";
 
 function getPageTitle(pathname: string) {
     const pages = [
@@ -103,12 +104,14 @@ function DashboardContentInner({
     const router = useRouter();
     const pathname = usePathname();
 
-    const { data: session, isPending } = authClient.useSession();
+    const hydrated = useHydrated();
+    const { data: session, isPending: sessionPending } = authClient.useSession();
+    const isPending = !hydrated || sessionPending;
+    const sessionUser = hydrated ? session?.user : undefined;
 
     const [mobileOpen, setMobileOpen] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-    const sessionUser = session?.user;
 
     const user: DashboardUser | null = sessionUser
         ? {

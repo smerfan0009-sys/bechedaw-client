@@ -1,6 +1,6 @@
 "use client";
 
-import AdminOverview from "./AdminOverview";
+import AdminOverview from "../../../app/dashboard/admin/AdminOverview";
 
 import SharedStatusBadge from "@/components/shared/StatusBadge";
 

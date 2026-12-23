@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
     ArrowUpRight,
-    BarChart3,
     CreditCard,
     Heart,
     LayoutDashboard,
@@ -14,6 +13,7 @@ import {
     ShoppingBag,
     Star,
     Store,
+    Tags,
     UserRound,
     type LucideIcon,
 } from "lucide-react";
@@ -39,77 +39,25 @@ type SidebarProps = {
 };
 
 const mainNavigation: NavigationItem[] = [
-    {
-        label: "Overview",
-        href: "/dashboard/user",
-        icon: LayoutDashboard,
-    },
-    {
-        label: "My Orders",
-        href: "/dashboard/user/orders",
-        icon: Package,
-    },
-    {
-        label: "Wishlist",
-        href: "/dashboard/user/wishlist",
-        icon: Heart,
-    },
-    {
-        label: "My Reviews",
-        href: "/dashboard/user/reviews",
-        icon: Star,
-    },
+    { label: "Overview", href: "/dashboard/user", icon: LayoutDashboard },
+    { label: "My Orders", href: "/dashboard/user/orders", icon: Package },
+    { label: "Wishlist", href: "/dashboard/user/wishlist", icon: Heart },
+    { label: "My Reviews", href: "/dashboard/user/reviews", icon: Star },
 ];
 
 const sellerNavigation: NavigationItem[] = [
-    {
-        label: "Overview",
-        href: "/dashboard/seller",
-        icon: LayoutDashboard,
-    },
-    {
-        label: "My Listings",
-        href: "/dashboard/seller/listings",
-        icon: Package,
-    },
-    {
-        label: "Create Listing",
-        href: "/dashboard/seller/listings/create",
-        icon: Plus,
-    },
-    {
-        label: "My Sales",
-        href: "/dashboard/seller/sales",
-        icon: ShoppingBag,
-    },
-    {
-        label: "My Purchases",
-        href: "/dashboard/seller/purchases",
-        icon: ShoppingBag,
-    },
-    {
-        label: "Profile Settings",
-        href: "/dashboard/seller/profile",
-        icon: UserRound,
-    },
+    { label: "Overview", href: "/dashboard/seller", icon: LayoutDashboard },
+    { label: "My Listings", href: "/dashboard/seller/listings", icon: Package },
+    { label: "Create Listing", href: "/dashboard/seller/listings/create", icon: Plus },
+    { label: "My Sales", href: "/dashboard/seller/sales", icon: ShoppingBag },
+    { label: "My Purchases", href: "/dashboard/seller/purchases", icon: ShoppingBag },
+    { label: "Profile Settings", href: "/dashboard/seller/profile", icon: UserRound },
 ];
 
 const accountNavigation: NavigationItem[] = [
-    {
-        label: "Payments",
-        href: "/dashboard/user/payments",
-        icon: CreditCard,
-    },
-    {
-        label: "Become a Seller",
-        href: "/dashboard/user/become-seller",
-        icon: Store,
-    },
-    {
-        label: "My Profile",
-        href: "/dashboard/user/profile",
-        icon: UserRound,
-    },
+    { label: "Payments", href: "/dashboard/user/payments", icon: CreditCard },
+    { label: "Become a Seller", href: "/dashboard/user/become-seller", icon: Store },
+    { label: "My Profile", href: "/dashboard/user/profile", icon: UserRound },
 ];
 
 const adminNavigation: NavigationItem[] = [
@@ -117,11 +65,10 @@ const adminNavigation: NavigationItem[] = [
     { label: "Users", href: "/dashboard/admin/users", icon: UserRound },
     { label: "Sellers", href: "/dashboard/admin/sellers", icon: Store },
     { label: "Listings", href: "/dashboard/admin/listings", icon: Package },
-    { label: "Categories", href: "/dashboard/admin/categories", icon: Heart },
+    { label: "Categories", href: "/dashboard/admin/categories", icon: Tags },
     { label: "Orders", href: "/dashboard/admin/orders", icon: ShoppingBag },
     { label: "Transactions", href: "/dashboard/admin/transactions", icon: CreditCard },
     { label: "Reviews", href: "/dashboard/admin/reviews", icon: Star },
-    { label: "Analytics", href: "/dashboard/admin/analytics", icon: BarChart3 },
 ];
 
 function getInitials(name?: string | null) {
@@ -135,11 +82,7 @@ function getInitials(name?: string | null) {
         .join("");
 }
 
-function UserAvatar({
-    user,
-}: {
-    user: DashboardUser | null;
-}) {
+function UserAvatar({ user }: { user: DashboardUser | null }) {
     return (
         <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-primary/15 bg-primary/10 text-sm font-bold text-primary">
             {user?.image ? (
@@ -207,14 +150,17 @@ function NavigationLink({
     );
 }
 
-export default function Sidebar({
-    user,
-    onNavigate,
-}: SidebarProps) {
+export default function Sidebar({ user, onNavigate }: SidebarProps) {
     const userRole = user?.role || "user";
     const isAdmin = userRole === "admin";
     const isSeller = userRole === "seller";
     const isUser = userRole === "user";
+
+    const navigation = isAdmin
+        ? adminNavigation
+        : isSeller
+            ? sellerNavigation
+            : mainNavigation;
 
     return (
         <div className="flex h-full flex-col border-r border-sidebar-border bg-sidebar px-4 py-5">
@@ -247,29 +193,13 @@ export default function Sidebar({
                     </p>
 
                     <div className="space-y-1">
-                        {isAdmin
-                            ? adminNavigation.map((item) => (
-                                <NavigationLink
-                                    key={item.href}
-                                    item={item}
-                                    onNavigate={onNavigate}
-                                />
-                            ))
-                            : isSeller
-                                ? sellerNavigation.map((item) => (
-                                    <NavigationLink
-                                        key={item.href}
-                                        item={item}
-                                        onNavigate={onNavigate}
-                                    />
-                                ))
-                                : mainNavigation.map((item) => (
-                                    <NavigationLink
-                                        key={item.href}
-                                        item={item}
-                                        onNavigate={onNavigate}
-                                    />
-                                ))}
+                        {navigation.map((item) => (
+                            <NavigationLink
+                                key={item.href}
+                                item={item}
+                                onNavigate={onNavigate}
+                            />
+                        ))}
                     </div>
                 </div>
             </nav>
@@ -317,26 +247,28 @@ export default function Sidebar({
                 </div>
             )}
 
-            {/* User Profile - show for all roles */}
-            <Link
-                href={isSeller ? "/dashboard/seller/profile" : "/dashboard/user/profile"}
-                onClick={onNavigate}
-                className="flex min-w-0 items-center gap-3 rounded-xl border border-sidebar-border bg-background/50 p-3 transition-colors hover:bg-sidebar-accent"
-            >
-                <UserAvatar user={user} />
+            {/* User Profile - admin has no profile page */}
+            {!isAdmin && (
+                <Link
+                    href={isSeller ? "/dashboard/seller/profile" : "/dashboard/user/profile"}
+                    onClick={onNavigate}
+                    className="flex min-w-0 items-center gap-3 rounded-xl border border-sidebar-border bg-background/50 p-3 transition-colors hover:bg-sidebar-accent"
+                >
+                    <UserAvatar user={user} />
 
-                <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-sidebar-foreground">
-                        {user?.name || "Your Account"}
-                    </p>
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-semibold text-sidebar-foreground">
+                            {user?.name || "Your Account"}
+                        </p>
 
-                    <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
-                        {user?.email || "Account profile"}
-                    </p>
-                </div>
+                        <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                            {user?.email || "Account profile"}
+                        </p>
+                    </div>
 
-                <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" />
-            </Link>
+                    <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" />
+                </Link>
+            )}
 
             <p className="mt-4 text-center text-[10px] text-muted-foreground/70">
                 Bechedaw Community Marketplace

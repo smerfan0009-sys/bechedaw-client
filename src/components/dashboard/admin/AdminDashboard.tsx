@@ -38,17 +38,6 @@ const endpoints: Partial<Record<Section, string>> = {
   reviews: "/admin/reviews",
 };
 
-const titles: Record<Section, string> = {
-  overview: "Overview & Analytics",
-  users: "Manage Users",
-  sellers: "Manage Sellers",
-  listings: "Manage Listings",
-  categories: "Manage Categories",
-  orders: "Manage Orders",
-  transactions: "Manage Transactions",
-  reviews: "Manage Reviews",
-};
-
 const button =
   "rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50";
 
@@ -103,29 +92,20 @@ export default function AdminDashboard({
 
     apiRequest<unknown>(endpoint)
       .then((result) => {
-        if (active) {
-          setData(result);
-        }
+        if (active) setData(result);
       })
       .catch((err) => {
         if (!active) return;
 
         const errMsg =
-          err instanceof Error
-            ? err.message
-            : "Unable to load data.";
+          err instanceof Error ? err.message : "Unable to load data.";
 
-        if (err instanceof Error && err.message.includes("403")) {
-          toast.error(
-            "Insufficient permissions to access admin dashboard.",
-          );
+        if (errMsg.includes("403")) {
+          toast.error("Insufficient permissions to access admin dashboard.");
           router.replace("/unauthorized");
-        } else if (
-          err instanceof Error &&
-          err.message.includes("401")
-        ) {
+        } else if (errMsg.includes("401")) {
           toast.error("Session expired. Please log in again.");
-          router.replace("/auth/login");
+          router.replace("/login");
         } else {
           toast.error(errMsg);
           setError(errMsg);
@@ -165,44 +145,26 @@ export default function AdminDashboard({
     try {
       let body: Record<string, unknown> | undefined;
 
-      // Listing moderation
       if (action.listingStatus === "approved") {
-        body = {
-          status: "approved",
-        };
+        // Listing moderation
+        body = { status: "approved" };
       } else if (action.listingStatus === "rejected") {
-        body = {
-          status: "rejected",
-          rejectionReason: reason.trim(),
-        };
-      }
-
-      // Category create/update
-      else if (
-        action.category ||
-        action.label === "Create category"
-      ) {
+        body = { status: "rejected", rejectionReason: reason.trim() };
+      } else if (action.category || action.label === "Create category") {
+        // Category create/update
         body = {
           name: name.trim(),
           slug: slug.trim(),
           image: image.trim(),
         };
-      }
-
-      // Other actions requiring a reason
-      else if (action.reason) {
-        body = {
-          reason: reason.trim(),
-        };
+      } else if (action.reason) {
+        // Other actions requiring a reason
+        body = { reason: reason.trim() };
       }
 
       await apiRequest(action.path, {
         method: action.method,
-        ...(body
-          ? {
-            body: JSON.stringify(body),
-          }
-          : {}),
+        ...(body ? { body: JSON.stringify(body) } : {}),
       });
 
       toast.success(
@@ -218,12 +180,7 @@ export default function AdminDashboard({
       setRevision((value) => value + 1);
       setPage(1);
     } catch (err) {
-      const errMsg =
-        err instanceof Error
-          ? err.message
-          : "Action failed.";
-
-      toast.error(errMsg);
+      toast.error(err instanceof Error ? err.message : "Action failed.");
     } finally {
       setBusy(false);
     }
@@ -231,19 +188,9 @@ export default function AdminDashboard({
 
   return (
     <div className="space-y-6">
-      {/* Dashboard heading */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            {titles[section]}
-          </h1>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            Admin dashboard
-          </p>
-        </div>
-
-        {section === "categories" && (
+      {/* Page title comes from the dashboard Header */}
+      {section === "categories" && (
+        <div className="flex justify-end">
           <button
             className={button}
             onClick={() =>
@@ -256,8 +203,8 @@ export default function AdminDashboard({
           >
             Create category
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Action modal */}
       {action && (
@@ -269,44 +216,41 @@ export default function AdminDashboard({
             className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-xl sm:p-6"
           >
             <form onSubmit={submit} className="space-y-4">
-              <h2 className="text-lg font-semibold">
-                {action.label}
-              </h2>
+              <h2 className="text-lg font-semibold">{action.label}</h2>
 
               {/* Category fields */}
-              {(action.category ||
-                action.label === "Create category") && (
-                  <>
-                    <label className="block text-sm">
-                      Name
-                      <input
-                        required
-                        className="mt-1 w-full rounded-lg border border-border bg-background p-2.5 focus-visible:outline-2 focus-visible:outline-ring"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                      />
-                    </label>
+              {(action.category || action.label === "Create category") && (
+                <>
+                  <label className="block text-sm">
+                    Name
+                    <input
+                      required
+                      className="mt-1 w-full rounded-lg border border-border bg-background p-2.5 focus-visible:outline-2 focus-visible:outline-ring"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </label>
 
-                    <label className="block text-sm">
-                      Slug
-                      <input
-                        required
-                        className="mt-1 w-full rounded-lg border border-border bg-background p-2.5 focus-visible:outline-2 focus-visible:outline-ring"
-                        value={slug}
-                        onChange={(e) => setSlug(e.target.value)}
-                      />
-                    </label>
+                  <label className="block text-sm">
+                    Slug
+                    <input
+                      required
+                      className="mt-1 w-full rounded-lg border border-border bg-background p-2.5 focus-visible:outline-2 focus-visible:outline-ring"
+                      value={slug}
+                      onChange={(e) => setSlug(e.target.value)}
+                    />
+                  </label>
 
-                    <label className="block text-sm">
-                      Image URL
-                      <input
-                        className="mt-1 w-full rounded-lg border border-border bg-background p-2.5 focus-visible:outline-2 focus-visible:outline-ring"
-                        value={image}
-                        onChange={(e) => setImage(e.target.value)}
-                      />
-                    </label>
-                  </>
-                )}
+                  <label className="block text-sm">
+                    Image URL
+                    <input
+                      className="mt-1 w-full rounded-lg border border-border bg-background p-2.5 focus-visible:outline-2 focus-visible:outline-ring"
+                      value={image}
+                      onChange={(e) => setImage(e.target.value)}
+                    />
+                  </label>
+                </>
+              )}
 
               {/* Rejection reason */}
               {action.reason && (
@@ -338,10 +282,7 @@ export default function AdminDashboard({
 
                 <button
                   type="submit"
-                  disabled={
-                    busy ||
-                    (action.reason && reason.trim().length < 3)
-                  }
+                  disabled={busy || (action.reason && reason.trim().length < 3)}
                   className={button}
                 >
                   {busy ? "Processing…" : "Confirm"}
