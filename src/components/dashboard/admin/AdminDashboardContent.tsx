@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { Users, Store, Package, ShoppingBag, Wallet } from "lucide-react";
+import AdminOverview from "./AdminOverview";
+
 import SharedStatusBadge from "@/components/shared/StatusBadge";
-import StatCard from "@/components/dashboard/StatCard";
-import type { ReactNode } from "react";
+
+
 
 type Section =
   | "overview"
@@ -85,15 +85,6 @@ const card =
 const button =
   "inline-flex items-center justify-center rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50";
 
-const links: { section: Section; title: string }[] = [
-  { section: "users", title: "Users" },
-  { section: "sellers", title: "Sellers" },
-  { section: "listings", title: "Listings" },
-  { section: "categories", title: "Categories" },
-  { section: "orders", title: "Orders" },
-  { section: "transactions", title: "Transactions" },
-  { section: "reviews", title: "Reviews" },
-];
 
 function StatusBadge({ status }: { status: unknown }) {
   return <SharedStatusBadge status={typeof status === "string" ? status : "unknown"} />;
@@ -128,6 +119,8 @@ export default function AdminDashboardContent(props: {
     open,
   } = props;
 
+  if (section === "overview") return <AdminOverview data={data} loading={loading} error={error} retry={retry} />;
+
   if (loading) {
     return (
       <div
@@ -150,80 +143,6 @@ export default function AdminDashboardContent(props: {
         <button className={button + " mt-3"} onClick={retry}>
           Try again
         </button>
-      </div>
-    );
-  }
-
-  if (section === "overview") {
-    const metrics = record(data);
-
-    const stats = [
-      ["Users", "totalUsers"],
-      ["Sellers", "totalSellers"],
-      ["Listings", "totalListings"],
-      ["Orders", "totalOrders"],
-      ["Revenue", "revenue"],
-    ];
-
-    const list = (
-      title: string,
-      items: Row[],
-      count: string,
-    ): ReactNode => (
-      <section className={card}>
-        <h2 className="text-base font-semibold tracking-tight">{title}</h2>
-
-        {items.length ? (
-          <ul className="mt-3 divide-y divide-border">
-            {items.map((item, i) => (
-              <li
-                key={i}
-                className="flex justify-between gap-3 py-3 text-sm"
-              >
-                <span>{label(item.name)}</span>
-                <span className="text-muted-foreground">
-                  {label(item[count])}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-3 text-sm text-muted-foreground">
-            No data available.
-          </p>
-        )}
-      </section>
-    );
-
-    return (
-      <div className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          {stats.map(([title, key], index) => (
-            <StatCard key={key} title={title} value={typeof metrics[key] === "number" ? (metrics[key] as number).toLocaleString() : "—"} icon={[Users, Store, Package, ShoppingBag, Wallet][index]} />
-          ))}
-        </div>
-
-        <div className="grid gap-4 lg:grid-cols-2">
-          {list("Top categories", rows(metrics.topCategories), "listingCount")}
-          {list("Active sellers", rows(metrics.activeSellers), "orderCount")}
-        </div>
-
-        <section className={card}>
-          <h2 className="text-base font-semibold tracking-tight">
-            Management
-          </h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {links.map((link) => (
-              <Link
-                key={link.section}
-                className={button}
-                href={"/dashboard/admin/" + link.section}
-              >
-                {link.title}
-              </Link>
-            ))}
-          </div>
-        </section>
       </div>
     );
   }
