@@ -37,6 +37,7 @@ function getPageTitle(pathname: string) {
         { href: "/dashboard/admin/orders", title: "Orders" },
         { href: "/dashboard/admin/transactions", title: "Transactions" },
         { href: "/dashboard/admin/reviews", title: "Reviews" },
+        { href: "/dashboard/admin/analytics", title: "Analytics" },
         {
             href: "/dashboard/user/orders",
             title: "My Orders",

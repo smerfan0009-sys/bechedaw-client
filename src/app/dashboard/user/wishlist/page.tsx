@@ -64,7 +64,7 @@ export default function WishlistPage() {
 
     try {
       const result = await apiRequest<WishlistResponse>(
-        "/users/me/wishlist",
+        "/me/wishlist",
       );
 
       setListings(result.listings ?? []);
@@ -84,7 +84,7 @@ export default function WishlistPage() {
     async function fetchWishlist() {
       try {
         const result = await apiRequest<WishlistResponse>(
-          "/users/me/wishlist",
+          "/me/wishlist",
         );
 
         if (!active) return;
@@ -117,7 +117,7 @@ export default function WishlistPage() {
     setError("");
 
     try {
-      await apiRequest(`/users/me/wishlist/${listingId}`, {
+      await apiRequest(`/me/wishlist/${listingId}`, {
         method: "DELETE",
       });
 

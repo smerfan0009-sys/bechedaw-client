@@ -27,7 +27,7 @@ export default function SellerProfilePage() {
 
   useEffect(() => {
     let active = true;
-    apiRequest<SellerProfile>("/users/me/seller-profile")
+    apiRequest<SellerProfile>("/me/seller-profile")
       .then(data => {
         if (active) { setProfile(data); setForm(data); setFailed(false); }
       })
@@ -60,7 +60,7 @@ export default function SellerProfilePage() {
     if (!form || saving || uploading) return;
     setSaving(true);
     try {
-      const data = await apiRequest<SellerProfile>("/users/me/seller-profile", {
+      const data = await apiRequest<SellerProfile>("/me/seller-profile", {
         method: "PATCH",
         body: JSON.stringify({
           name: form.name, phone: form.phone, address: form.address, image: form.image,

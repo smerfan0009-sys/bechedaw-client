@@ -1,11 +1,6 @@
 const API_URL = (
   process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:4000"
 ).replace(/\/+$/, "");
-console.log("[API CONFIG]", {
-  API_URL,
-  endpoint: "/seller-applications",
-  finalURL: `${API_URL}/api/seller-applications`,
-});
 
 interface ApiResponse<T> {
   success: boolean;
@@ -18,7 +13,10 @@ interface ApiResponse<T> {
 }
 
 export class ApiError extends Error {
-  constructor(message: string, public readonly code?: string) {
+  constructor(
+    message: string,
+    public readonly code?: string,
+  ) {
     super(message);
   }
 }

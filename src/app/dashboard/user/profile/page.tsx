@@ -123,7 +123,7 @@ export default function ProfilePage() {
 
         async function loadProfile() {
             try {
-                const result = await apiRequest<{ user: Profile }>("/users/me");
+                const result = await apiRequest<{ user: Profile }>("/me");
 
                 if (!active) return;
 
@@ -350,7 +350,7 @@ export default function ProfilePage() {
             };
 
             const result = await apiRequest<{ user: Profile }>(
-                "/users/me",
+                "/me",
                 {
                     method: "PATCH",
                     body: JSON.stringify(payload),

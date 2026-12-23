@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
     Bell,
     ChevronDown,
+    ChevronRight,
     LogOut,
     Menu,
     UserRound,
@@ -73,7 +74,14 @@ export default function Header({ user,
                     </button>
 
                     <div className="min-w-0">
-                        <div className="mb-0.5 hidden items-center gap-2 sm:flex">
+                        {user?.role === "admin" && (
+                            <nav aria-label="Breadcrumb" className="mb-0.5 hidden items-center gap-2 text-[11px] font-medium text-muted-foreground sm:flex">
+                                <Link href="/dashboard/admin" className="transition-colors hover:text-primary">Admin Dashboard</Link>
+                                <ChevronRight className="size-3" aria-hidden="true" />
+                                <span aria-current="page">{title}</span>
+                            </nav>
+                        )}
+                        <div className={user?.role === "admin" ? "hidden" : "mb-0.5 hidden items-center gap-2 sm:flex"}>
                             <span className="text-[11px] font-medium text-muted-foreground">
                                 {user?.role === "admin"
                                     ? "Admin Dashboard"
