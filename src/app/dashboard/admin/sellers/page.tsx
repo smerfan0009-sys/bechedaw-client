@@ -1,5 +1,5 @@
-import AdminDashboard from "@/components/dashboard/admin/AdminDashboard";
+import SellerManagement from "@/components/dashboard/admin/SellerManagement";
 
-export default function Page() {
-    return <AdminDashboard section="sellers" />;
+export default function SellersPage() {
+  return <SellerManagement />;
 }
