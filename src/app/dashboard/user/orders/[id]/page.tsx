@@ -28,6 +28,7 @@ import {
 
 import { apiRequest } from "@/lib/api";
 import { toast } from "@/lib/toast";
+import { useConfirm } from "@/components/shared/ConfirmDialog";
 
 type OrderStatus =
   | "pending"
@@ -353,14 +354,37 @@ export default function Page() {
     };
   }, [orderId]);
 
-  async function handleAction(action: "cancel" | "deliver") {
-    const confirmed = window.confirm(
-      action === "cancel"
-        ? "Are you sure you want to cancel this order?"
-        : "Confirm that you have received this order?",
-    );
+  const { confirm: handleConfirm, isOpen } = useConfirm({
+    title: "Cancel order?",
+    description: "Are you sure you want to cancel this order?",
+    onConfirm: async () => {
+      setActionLoading(true);
+      try {
+        await apiRequest<Order>(`/orders/${orderId}/cancel`, {
+          method: "PATCH",
+        });
+        await loadOrder();
+        toast.success("Order cancelled successfully.");
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : "Unable to cancel order.",
+        );
+      } finally {
+        setActionLoading(false);
+      }
+    },
+    onCancel: () => {
+      // User cancelled the confirmation
+    },
+  });
 
-    if (!confirmed) return;
+  async function handleAction(action: "cancel" | "deliver") {
+    if (action === "cancel") {
+      if (!isOpen) {
+        handleConfirm();
+      }
+      return;
+    }
 
     try {
       setActionLoading(true);
@@ -370,8 +394,10 @@ export default function Page() {
       });
 
       await loadOrder();
+
+      toast.success("Order marked as delivered.");
     } catch (err) {
-      window.alert(
+      toast.error(
         err instanceof Error ? err.message : "Unable to update order.",
       );
     } finally {
