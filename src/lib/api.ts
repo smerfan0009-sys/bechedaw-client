@@ -44,10 +44,16 @@ export async function apiRequestWithMeta<T>(
   try {
     result = JSON.parse(body) as ApiResponse<T>;
   } catch {
-    const dependencyError = body.match(/Cannot delete category: \d+ active listing\(s\) depend on it/);
-    const duplicateError = body.match(/Category with slug "[a-z0-9-]+" already exists/);
+    const dependencyError = body.match(
+      /Cannot delete category: \d+ active listing\(s\) depend on it/,
+    );
+    const duplicateError = body.match(
+      /Category with slug "[a-z0-9-]+" already exists/,
+    );
     throw new ApiError(
-      dependencyError?.[0] || duplicateError?.[0] || "The server could not complete the request.",
+      dependencyError?.[0] ||
+        duplicateError?.[0] ||
+        "The server could not complete the request.",
     );
   }
 
@@ -62,6 +68,9 @@ export async function apiRequestWithMeta<T>(
   return result;
 }
 
-export async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+export async function apiRequest<T>(
+  endpoint: string,
+  options: RequestInit = {},
+): Promise<T> {
   return (await apiRequestWithMeta<T>(endpoint, options)).data;
 }
