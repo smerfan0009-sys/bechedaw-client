@@ -1,90 +1,72 @@
-"use client";
-
-import { useState, useEffect, useCallback } from "react";
-import { usePathname, useSearchParams, useRouter } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface PaginationProps {
-  total: number;
   page: number;
-  limit: number;
+  totalPages: number;
   onPageChange: (page: number) => void;
-  className?: string;
 }
 
-export function Pagination({
-  total,
+export default function Pagination({
   page,
-  limit,
+  totalPages,
   onPageChange,
-  className,
 }: PaginationProps) {
-  const pathname = usePathname();
-  const searchParams = new URLSearchParams(
-    pathname.includes("?") ? pathname.split("?")[1] : ""
+  if (totalPages <= 1) return null;
+
+  const pages = Array.from({ length: totalPages }, (_, i) => i + 1).filter(
+    (p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1
   );
 
-  // Keep current filter params when changing page
-  const currentFilters = useCallback(() => {
-    const params = new URLSearchParams();
-    if (searchParams.get("category")) params.append("category", searchParams.get("category")!);
-    if (searchParams.get("minPrice")) params.append("minPrice", searchParams.get("minPrice")!);
-    if (searchParams.get("maxPrice")) params.append("maxPrice", searchParams.get("maxPrice")!);
-    if (searchParams.get("condition")) params.append("condition", searchParams.get("condition")!);
-    if (searchParams.get("query")) params.append("query", searchParams.get("query")!);
-    return params.toString();
-  }, [searchParams]);
-
-  const totalPages = Math.ceil(total / limit);
-  const prevPage = page > 1 ? page - 1 : 1;
-  const nextPage = page < totalPages ? page + 1 : totalPages;
-
   return (
-    <div className={cn("flex justify-center mt-6", className)}>
-      <div className="flex items-center gap-2">
-        {/* Prev button */}
-        <button
-          onClick={() => onPageChange(prevPage)}
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-border/60">
+      <p className="text-sm text-muted-foreground">
+        Page <span className="font-semibold text-foreground">{page}</span> of{" "}
+        <span className="font-semibold text-foreground">{totalPages}</span>
+      </p>
+
+      <div className="flex items-center gap-1.5 flex-wrap justify-center">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
           disabled={page <= 1}
-          className={cn(
-            "px-3 py-1.5 rounded-lg border border-border hover:bg-accent text-sm",
-            "disabled:opacity-50 disabled:pointer-events-none"
-          )}
+          onClick={() => onPageChange(page - 1)}
+          className="rounded-xl gap-1"
         >
-          Prev
-        </button>
+          <ChevronLeft className="h-4 w-4" />
+          Previous
+        </Button>
 
-        {/* Page numbers */}
-        {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => {
-          const isActive = pageNum === page;
-          return (
-            <button
-              key={pageNum}
-              onClick={() => onPageChange(pageNum)}
-              className={cn(
-                "px-3 py-1.5 rounded-lg border border-border",
-                isActive
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-primary/5 hover:text-primary"
-              )}
-              disabled={isActive}
+        {pages.map((p, index) => (
+          <div key={p} className="flex items-center gap-1.5">
+            {index > 0 && pages[index - 1] !== p - 1 && (
+              <span className="px-1 text-muted-foreground">...</span>
+            )}
+            <Button
+              type="button"
+              variant={p === page ? "default" : "outline"}
+              size="sm"
+              aria-current={p === page ? "page" : undefined}
+              onClick={() => onPageChange(p)}
+              className="h-9 w-9 p-0 rounded-xl"
             >
-              {pageNum}
-            </button>
-          );
-        })}
+              {p}
+            </Button>
+          </div>
+        ))}
 
-        {/* Next button */}
-        <button
-          onClick={() => onPageChange(nextPage)}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
           disabled={page >= totalPages}
-          className={cn(
-            "px-3 py-1.5 rounded-lg border border-border hover:bg-accent text-sm",
-            "disabled:opacity-50 disabled:pointer-events-none"
-          )}
+          onClick={() => onPageChange(page + 1)}
+          className="rounded-xl gap-1"
         >
           Next
-        </button>
+          <ChevronRight className="h-4 w-4" />
+        </Button>
       </div>
     </div>
   );

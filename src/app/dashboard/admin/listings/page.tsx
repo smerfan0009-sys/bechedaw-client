@@ -1,5 +1,5 @@
-import AdminDashboard from "@/components/dashboard/admin/AdminDashboard";
+import ListingManagement from "@/components/dashboard/admin/ListingManagement";
 
-export default function Page() {
-    return <AdminDashboard section="listings" />;
+export default function AdminListingsPage() {
+  return <ListingManagement />;
 }

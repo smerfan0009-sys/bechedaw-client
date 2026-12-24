@@ -25,6 +25,7 @@ import {
     UserRound,
     X,
 } from "lucide-react";
+import Image from "next/image";
 
 interface Profile {
     _id: string;
@@ -72,6 +73,10 @@ function isValidImageUrl(value: string): boolean {
     } catch {
         return false;
     }
+}
+
+function canPreviewImage(src: string): boolean {
+    return src.startsWith("blob:") || isValidImageUrl(src);
 }
 
 export default function ProfilePage() {
@@ -467,19 +472,18 @@ export default function ProfilePage() {
                         {/* Avatar Preview */}
                         <div className="flex items-center gap-4 sm:block">
                             <div className="relative size-24 shrink-0 overflow-hidden rounded-full border bg-muted">
-                                {avatarPreview &&
-                                    !imageLoadError &&
-                                    isValidImageUrl(avatarPreview) ? (
-                                    <img
+                                {avatarPreview && !imageLoadError && canPreviewImage(avatarPreview) ? (
+                                    <Image
+                                        key={avatarPreview}
                                         src={avatarPreview}
-                                        alt="Profile preview"
-                                        className="size-full object-cover"
+                                        alt="Avatar preview"
+                                        fill
+                                        unoptimized
+                                        className="object-cover"
                                         onError={() => setImageLoadError(true)}
                                     />
                                 ) : (
-                                    <div className="flex size-full items-center justify-center">
-                                        <UserRound className="size-10 text-muted-foreground" />
-                                    </div>
+                                    <Upload className="size-4 text-muted-foreground transition-colors group-hover:text-primary" />
                                 )}
 
                                 {isUploadingAvatar && (
@@ -515,8 +519,8 @@ export default function ProfilePage() {
                                     <span
                                         aria-hidden="true"
                                         className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-background shadow-xs ring-1 ring-border/50 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${imageMode === "upload"
-                                                ? "translate-x-full"
-                                                : "translate-x-0"
+                                            ? "translate-x-full"
+                                            : "translate-x-0"
                                             }`}
                                     />
 
@@ -527,8 +531,8 @@ export default function ProfilePage() {
                                         disabled={isBusy}
                                         onClick={() => switchImageMode("url")}
                                         className={`relative z-10 inline-flex items-center justify-center gap-1 rounded-md py-1.5 font-medium transition-colors ${imageMode === "url"
-                                                ? "text-foreground"
-                                                : "text-muted-foreground hover:text-foreground"
+                                            ? "text-foreground"
+                                            : "text-muted-foreground hover:text-foreground"
                                             }`}
                                     >
                                         <Link2 className="size-3" />
@@ -542,8 +546,8 @@ export default function ProfilePage() {
                                         disabled={isBusy}
                                         onClick={() => switchImageMode("upload")}
                                         className={`relative z-10 inline-flex items-center justify-center gap-1 rounded-md py-1.5 font-medium transition-colors ${imageMode === "upload"
-                                                ? "text-foreground"
-                                                : "text-muted-foreground hover:text-foreground"
+                                            ? "text-foreground"
+                                            : "text-muted-foreground hover:text-foreground"
                                             }`}
                                     >
                                         <Upload className="size-3" />
@@ -555,8 +559,8 @@ export default function ProfilePage() {
                             {/* URL Mode */}
                             <div
                                 className={`grid transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${imageMode === "url"
-                                        ? "grid-rows-[1fr] opacity-100"
-                                        : "pointer-events-none grid-rows-[0fr] opacity-0"
+                                    ? "grid-rows-[1fr] opacity-100"
+                                    : "pointer-events-none grid-rows-[0fr] opacity-0"
                                     }`}
                             >
                                 <div className="min-h-0 overflow-hidden">
@@ -606,8 +610,8 @@ export default function ProfilePage() {
                             {/* Upload Mode */}
                             <div
                                 className={`grid transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${imageMode === "upload"
-                                        ? "grid-rows-[1fr] opacity-100"
-                                        : "pointer-events-none grid-rows-[0fr] opacity-0"
+                                    ? "grid-rows-[1fr] opacity-100"
+                                    : "pointer-events-none grid-rows-[0fr] opacity-0"
                                     }`}
                             >
                                 <div className="min-h-0 overflow-hidden">
@@ -622,8 +626,8 @@ export default function ProfilePage() {
                                         onDragLeave={() => setIsDragging(false)}
                                         onDrop={handleDrop}
                                         className={`group flex items-center gap-3 rounded-xl border border-dashed px-3 py-3 transition-all duration-200 ${isDragging
-                                                ? "scale-[0.99] border-primary bg-primary/10 ring-2 ring-primary/20"
-                                                : "border-border/80 bg-muted/25 hover:border-primary/50 hover:bg-muted/40"
+                                            ? "scale-[0.99] border-primary bg-primary/10 ring-2 ring-primary/20"
+                                            : "border-border/80 bg-muted/25 hover:border-primary/50 hover:bg-muted/40"
                                             } ${isBusy ? "opacity-70" : ""}`}
                                     >
                                         <input
@@ -637,16 +641,15 @@ export default function ProfilePage() {
                                         />
 
                                         <div className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-background">
-                                            {avatarPreview &&
-                                                !imageLoadError &&
-                                                isValidImageUrl(avatarPreview) ? (
-                                                <img
+                                            {avatarPreview && !imageLoadError && canPreviewImage(avatarPreview) ? (
+                                                <Image
+                                                    key={avatarPreview}
                                                     src={avatarPreview}
                                                     alt="Avatar preview"
-                                                    className="size-full object-cover"
-                                                    onError={() =>
-                                                        setImageLoadError(true)
-                                                    }
+                                                    fill
+                                                    unoptimized
+                                                    className="object-cover"
+                                                    onError={() => setImageLoadError(true)}
                                                 />
                                             ) : (
                                                 <Upload className="size-4 text-muted-foreground transition-colors group-hover:text-primary" />

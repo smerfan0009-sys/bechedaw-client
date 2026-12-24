@@ -1,25 +1,15 @@
-"use client";
-
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 
-interface ListingCardSkeletonProps {
-  className?: string;
-}
-
-export function ListingCardSkeleton({
-  className,
-}: ListingCardSkeletonProps) {
+export default function ListingCardSkeleton() {
   return (
-    <Card className={cn("h-full", className)}>
-      <Skeleton className="h-48 w-full rounded-t-lg" />
-      <CardContent className="p-4 flex-1">
-        <Skeleton className="h-6 w-2/3 mb-2 rounded" />
-        <Skeleton className="h-4 w-3/4 mb-1 rounded" />
-        <Skeleton className="h-4 w-1/2 rounded" />
-        <Skeleton className="h-4 w-2/3 rounded" />
-      </CardContent>
-    </Card>
+    <div className="rounded-2xl border border-border/60 bg-card overflow-hidden shadow-sm">
+      <Skeleton className="aspect-[4/4.3] w-full" />
+      <div className="p-5 space-y-3">
+        <Skeleton className="h-5 w-4/5" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-2/3" />
+        <Skeleton className="h-10 w-full rounded-xl mt-2" />
+      </div>
+    </div>
   );
 }

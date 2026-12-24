@@ -1,54 +1,74 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { Select, SelectItem } from "@/components/ui/select";
-import { usePathname, useSearchParams, useRouter } from "next/navigation";
-import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
+import { ArrowUpDown } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
-interface SortSelectProps {
-  onSortChange: (sortBy: string) => void;
+export const SORT_OPTIONS = [
+  { label: "Newest First", value: "newest" },
+  { label: "Most Popular (Views)", value: "popular" },
+  { label: "Price: Low to High", value: "price_asc" },
+  { label: "Price: High to Low", value: "price_desc" },
+];
+
+interface OptionSelectProps {
+  value: string;
+  options: { label: string; value: string }[];
+  onChange: (value: string) => void;
+  className?: string;
+  icon?: ReactNode;
 }
 
-export function SortSelect({ onSortChange }: SortSelectProps) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const router = useRouter();
-
-  // State from URL
-  const [sortBy, setSortBy] = useState(() => {
-    const spSort = searchParams.get("sortBy");
-    return spSort || "created_at_desc";
-  });
-
-  useEffect(() => {
-    const handleUrlChange = () => {
-      const newSearchParams = new URLSearchParams(
-        pathname.includes("?") ? pathname.split("?")[1] : ""
-      );
-      setSortBy(newSearchParams.get("sortBy") || "created_at_desc");
-    };
-    const timeoutId = setTimeout(handleUrlChange, 100);
-    return () => clearTimeout(timeoutId);
-  }, [pathname]);
-
-  const handleSortChange = useCallback(
-    (value: string | null) => {
-      const stringValue = value ?? "created_at_desc";
-      setSortBy(stringValue);
-      onSortChange(stringValue);
-    },
-    [onSortChange]
-  );
+// Shows the option label (not the raw value or database id) in the trigger
+export function OptionSelect({
+  value,
+  options,
+  onChange,
+  className,
+  icon,
+}: OptionSelectProps) {
+  const selected = options.find((o) => o.value === value) ?? options[0];
 
   return (
     <Select
-      onValueChange={handleSortChange}
-      value={sortBy || ""}
+      value={value}
+      onValueChange={(next) => onChange(String(next ?? options[0].value))}
     >
-      <SelectItem value="created_at_desc">Newest First</SelectItem>
-      <SelectItem value="price_asc">Price Low to High</SelectItem>
-      <SelectItem value="price_desc">Price High to Low</SelectItem>
-      <SelectItem value="views_desc">Most Viewed</SelectItem>
+      <SelectTrigger className={className}>
+        {icon}
+        <SelectValue>{selected?.label}</SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
     </Select>
+  );
+}
+
+export default function SortSelect({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <OptionSelect
+      value={value}
+      options={SORT_OPTIONS}
+      onChange={onChange}
+      icon={<ArrowUpDown className="h-4 w-4 mr-2 text-muted-foreground" />}
+      className="w-full sm:w-[225px] h-11 rounded-xl bg-background"
+    />
   );
 }
