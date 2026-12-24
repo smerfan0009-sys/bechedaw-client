@@ -1,7 +1,16 @@
+import { Navbar } from "@/components/site/Navbar";
+import { Footer } from "@/components/site/Footer";
+
 export default function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Navbar />
+      <main className="flex-1">{children}</main>
+      <Footer />
+    </div>
+  );
 }

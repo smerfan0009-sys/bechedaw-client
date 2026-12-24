@@ -16,7 +16,7 @@ import type { DashboardUser } from "./Sidebar";
 type HeaderProps = {
     user: DashboardUser | null;
     title: string;
-    onMenuClick: () => void;
+    onMenuClick?: () => void;
     onLogout: () => void;
     isLoggingOut: boolean;
 };

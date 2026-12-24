@@ -8,9 +8,8 @@ import {
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-    AnimatePresence,
-    motion,
     MotionConfig,
+    motion,
 } from "motion/react";
 import { X } from "lucide-react";
 
@@ -109,7 +108,6 @@ function DashboardContentInner({
     const isPending = !hydrated || sessionPending;
     const sessionUser = hydrated ? session?.user : undefined;
 
-    const [mobileOpen, setMobileOpen] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
 
 
@@ -155,64 +153,16 @@ function DashboardContentInner({
 
     return (
         <MotionConfig reducedMotion="user">
-            <div className="min-h-screen bg-background">
-                {/* Desktop Sidebar */}
-                <aside className="fixed inset-y-0 left-0 z-30 hidden w-[272px] lg:block">
+            <div className="min-h-screen pt-16 bg-background">
+                <aside className="fixed top-16 inset-y-0 left-0 z-30 lg:w-[272px] lg:block">
                     <Sidebar user={user} />
                 </aside>
-
-                {/* Mobile Sidebar */}
-                <AnimatePresence initial={false}>
-                    {mobileOpen && (
-                        <>
-                            <motion.button
-                                type="button"
-                                aria-label="Close navigation"
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                onClick={() => setMobileOpen(false)}
-                                className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] lg:hidden"
-                            />
-
-                            <motion.aside
-                                initial={{ x: "-100%" }}
-                                animate={{ x: 0 }}
-                                exit={{ x: "-100%" }}
-                                transition={{
-                                    duration: 0.25,
-                                    ease: "easeOut",
-                                }}
-                                className="fixed inset-y-0 left-0 z-50 w-[280px] max-w-[85vw] lg:hidden"
-                            >
-                                <div className="relative h-full">
-                                    <button
-                                        type="button"
-                                        onClick={() => setMobileOpen(false)}
-                                        aria-label="Close sidebar"
-                                        className="absolute right-3 top-5 z-10 flex size-8 items-center justify-center rounded-lg border border-sidebar-border bg-sidebar text-muted-foreground transition-colors hover:bg-sidebar-accent"
-                                    >
-                                        <X className="size-4" />
-                                    </button>
-
-                                    <Sidebar
-                                        user={user}
-                                        onNavigate={() =>
-                                            setMobileOpen(false)
-                                        }
-                                    />
-                                </div>
-                            </motion.aside>
-                        </>
-                    )}
-                </AnimatePresence>
 
                 {/* Main Content */}
                 <div className="min-h-screen lg:pl-[272px]">
                     <Header
                         user={user}
                         title={pageTitle}
-                        onMenuClick={() => setMobileOpen(true)}
                         onLogout={handleLogout}
                         isLoggingOut={isLoggingOut}
                     />

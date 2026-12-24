@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -37,6 +36,7 @@ interface Order {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   listingId: string;
+  title?: string;
   createdAt: string;
 }
 
@@ -50,23 +50,37 @@ interface Review {
   createdAt: string;
 }
 
-interface User {
-  wishlist?: unknown[];
+interface ListResponse<T> {
+  orders?: T[];
+  reviews?: T[];
+  items?: T[];
+  total?: number;
+  data?:
+  | T[]
+  | {
+    orders?: T[];
+    reviews?: T[];
+    items?: T[];
+    total?: number;
+  };
 }
 
-interface OrdersResponse {
-  orders: Order[];
-  total: number;
+type ListPayload<T> = T[] | ListResponse<T>;
+
+interface WishlistResponse {
+  listings?: unknown[];
+  items?: unknown[];
+  total?: number;
+  data?:
+  | unknown[]
+  | {
+    listings?: unknown[];
+    items?: unknown[];
+    total?: number;
+  };
 }
 
-interface ReviewsResponse {
-  reviews: Review[];
-  total: number;
-}
-
-interface MeResponse {
-  user: User;
-}
+type WishlistPayload = unknown[] | WishlistResponse;
 
 interface DashboardData {
   orders: Order[];
@@ -95,20 +109,73 @@ const statusStyles: Record<OrderStatus, string> = {
   refunded: "bg-muted text-muted-foreground",
 };
 
+function extractList<T>(
+  payload: ListPayload<T> | null | undefined,
+  key: "orders" | "reviews",
+): { items: T[]; total: number } {
+  if (!payload) return { items: [], total: 0 };
+  if (Array.isArray(payload)) return { items: payload, total: payload.length };
+
+  const nested = payload.data;
+  if (Array.isArray(nested)) {
+    return { items: nested, total: payload.total ?? nested.length };
+  }
+
+  const nestedObj =
+    nested && typeof nested === "object" ? nested : undefined;
+
+  const rawItems =
+    payload[key] ??
+    nestedObj?.[key] ??
+    payload.items ??
+    nestedObj?.items ??
+    [];
+
+  const total =
+    typeof payload.total === "number"
+      ? payload.total
+      : typeof nestedObj?.total === "number"
+        ? nestedObj.total
+        : rawItems.length;
+
+  return { items: Array.isArray(rawItems) ? rawItems : [], total };
+}
+
+function extractWishlistCount(payload: WishlistPayload | null | undefined): number {
+  if (!payload) return 0;
+  if (Array.isArray(payload)) return payload.length;
+
+  if (typeof payload.total === "number") return payload.total;
+
+  const nested = payload.data;
+  if (Array.isArray(nested)) return nested.length;
+  if (nested && typeof nested === "object") {
+    if (typeof nested.total === "number") return nested.total;
+    const list = nested.listings ?? nested.items;
+    if (Array.isArray(list)) return list.length;
+  }
+
+  const list = payload.listings ?? payload.items;
+  return Array.isArray(list) ? list.length : 0;
+}
+
 function formatPrice(amount: number) {
   return new Intl.NumberFormat("en-BD", {
     style: "currency",
     currency: "BDT",
     maximumFractionDigits: 0,
-  }).format(amount);
+  }).format(Number.isFinite(amount) ? amount : 0);
 }
 
 function formatDate(date: string) {
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "Date unavailable";
+
   return new Intl.DateTimeFormat("en-BD", {
     day: "numeric",
     month: "short",
     year: "numeric",
-  }).format(new Date(date));
+  }).format(parsed);
 }
 
 function formatLabel(value: string) {
@@ -249,64 +316,50 @@ export default function Page() {
 
   const loadDashboard = useCallback(async () => {
     const results = await Promise.allSettled([
-      apiRequest<OrdersResponse>("/orders/me"),
-      apiRequest<ReviewsResponse>("/reviews/me"),
-      apiRequest<MeResponse>("/me"),
+      apiRequest<ListPayload<Order>>("/orders/me"),
+      apiRequest<ListPayload<Review>>("/reviews/me"),
+      apiRequest<WishlistPayload>("/me/wishlist"),
     ]);
 
-    const ordersResult = results[0];
-    const reviewsResult = results[1];
-    const userResult = results[2];
+    const [ordersResult, reviewsResult, wishlistResult] = results;
 
-    const orders =
+    const parsedOrders =
       ordersResult.status === "fulfilled"
-        ? ordersResult.value.orders ?? []
-        : [];
+        ? extractList(ordersResult.value, "orders")
+        : { items: [], total: 0 };
 
-    const reviews =
+    const parsedReviews =
       reviewsResult.status === "fulfilled"
-        ? reviewsResult.value.reviews ?? []
-        : [];
+        ? extractList(reviewsResult.value, "reviews")
+        : { items: [], total: 0 };
 
-    const totalOrders =
-      ordersResult.status === "fulfilled"
-        ? ordersResult.value.total ?? orders.length
+    const wishlistCount =
+      wishlistResult.status === "fulfilled"
+        ? extractWishlistCount(wishlistResult.value)
         : 0;
 
-    const totalReviews =
-      reviewsResult.status === "fulfilled"
-        ? reviewsResult.value.total ?? reviews.length
-        : 0;
-
-    const wishlist =
-      userResult.status === "fulfilled"
-        ? userResult.value.user?.wishlist ?? []
-        : [];
-
-    const totalSpent = orders
+    const totalSpent = parsedOrders.items
       .filter((order) => order.paymentStatus === "paid")
       .reduce((total, order) => total + (Number(order.amount) || 0), 0);
 
     setData({
-      orders: [...orders].sort(
+      orders: [...parsedOrders.items].sort(
         (a, b) =>
           new Date(b.createdAt).getTime() -
           new Date(a.createdAt).getTime(),
       ),
-      totalOrders,
-      reviews: [...reviews].sort(
+      totalOrders: parsedOrders.total,
+      reviews: [...parsedReviews.items].sort(
         (a, b) =>
           new Date(b.createdAt).getTime() -
           new Date(a.createdAt).getTime(),
       ),
-      totalReviews,
-      wishlistCount: wishlist.length,
+      totalReviews: parsedReviews.total,
+      wishlistCount,
       totalSpent,
     });
 
-    const failures = results.filter(
-      (result) => result.status === "rejected",
-    );
+    const failures = results.filter((result) => result.status === "rejected");
 
     setError(
       failures.length === 3
@@ -350,7 +403,6 @@ export default function Page() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="mx-auto w-full max-w-6xl space-y-8">
-        {/* Header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <p className="mb-2 text-sm text-muted-foreground">
@@ -390,7 +442,6 @@ export default function Page() {
           </div>
         )}
 
-        {/* Statistics */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {loading ? (
             <>
@@ -436,7 +487,6 @@ export default function Page() {
           )}
         </div>
 
-        {/* Recent Orders */}
         <section className="space-y-4">
           <SectionHeader
             title="Recent Orders"
@@ -449,10 +499,7 @@ export default function Page() {
             {loading ? (
               <div className="animate-pulse space-y-4">
                 {[1, 2, 3].map((item) => (
-                  <div
-                    key={item}
-                    className="h-16 rounded-xl bg-muted"
-                  />
+                  <div key={item} className="h-16 rounded-xl bg-muted" />
                 ))}
               </div>
             ) : recentOrders.length === 0 ? (
@@ -477,7 +524,8 @@ export default function Page() {
 
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold">
-                          Order #{order._id.slice(-8).toUpperCase()}
+                          {order.title ||
+                            `Order #${order._id.slice(-8).toUpperCase()}`}
                         </p>
                         <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                           <CalendarDays className="h-3.5 w-3.5" />
@@ -514,7 +562,6 @@ export default function Page() {
           </div>
         </section>
 
-        {/* Recent Reviews */}
         <section className="space-y-4">
           <SectionHeader
             title="Recent Reviews"
@@ -527,10 +574,7 @@ export default function Page() {
             {loading ? (
               <div className="animate-pulse space-y-4">
                 {[1, 2, 3].map((item) => (
-                  <div
-                    key={item}
-                    className="h-20 rounded-xl bg-muted"
-                  />
+                  <div key={item} className="h-20 rounded-xl bg-muted" />
                 ))}
               </div>
             ) : recentReviews.length === 0 ? (
@@ -544,10 +588,7 @@ export default function Page() {
             ) : (
               <div className="divide-y divide-border">
                 {recentReviews.map((review) => (
-                  <div
-                    key={review._id}
-                    className="py-4 first:pt-0 last:pb-0"
-                  >
+                  <div key={review._id} className="py-4 first:pt-0 last:pb-0">
                     <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                       <div className="flex items-center gap-1">
                         {Array.from({ length: 5 }).map((_, index) => (

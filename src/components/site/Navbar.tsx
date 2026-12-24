@@ -173,7 +173,7 @@ export function Navbar() {
   const handleSearch = useCallback(
     (query: string) => {
       if (query.trim()) {
-        router.push(`/listings?q=${encodeURIComponent(query.trim())}`);
+        router.push(`/listings?query=${encodeURIComponent(query.trim())}`);
       }
     },
     [router]
@@ -186,7 +186,7 @@ export function Navbar() {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
         className={cn(
-          "fixed inset-x-0 top-0 z-50 min-h-16 border-b transition-all duration-300 lg:h-16",
+          "fixed inset-x-0 top-0 z-50 h-16 border-b transition-all duration-300",
           "bg-background/95 backdrop-blur-xl",
           isScrolled
             ? "border-border/80 shadow-md shadow-black/[0.03] dark:shadow-black/20"
@@ -194,85 +194,82 @@ export function Navbar() {
         )}
       >
         <nav
-          className="mx-auto max-w-7xl px-4 py-2.5 sm:px-6 lg:h-full lg:px-8 lg:py-0"
+          className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
           aria-label="Main navigation"
         >
-          <div className="flex h-11 items-center justify-between gap-4 lg:h-full">
-            {/* Logo */}
-            <div className="shrink-0">
-              <Link
-                href="/"
-                className="flex items-center"
-                aria-label="Bechedaw Home"
-              >
-                <Logo variant="full" size="lg" />
-              </Link>
-            </div>
-
-            {/* Desktop Navigation */}
-            <div className="hidden items-center gap-5 md:flex">
-              <Suspense fallback={<NavLinkList currentPath={null} />}>
-                <CurrentPathNavLinks />
-              </Suspense>
-
-              {/* Search */}
-              <div className="hidden w-64 lg:block xl:w-72">
-                <SearchBar
-                  onSearch={handleSearch}
-                  placeholder="Search listings..."
-                />
-              </div>
-
-              {/* Theme + Authentication */}
-              <motion.div
-                initial={{ opacity: 0, x: 15 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.2, duration: 0.3 }}
-                className="flex items-center gap-2"
-              >
-                <ThemeToggle />
-                <UserMenu />
-              </motion.div>
-            </div>
-
-            {/* Mobile Actions */}
-            <div className="flex items-center gap-2 md:hidden">
-              <ThemeToggle />
-
-              <Button
-                variant="outline"
-                size="icon"
-                className="size-10 rounded-xl border-border bg-card text-foreground hover:bg-accent"
-                onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-                aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-                aria-expanded={isMobileMenuOpen}
-                aria-controls="mobile-menu"
-              >
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.span
-                    key={isMobileMenuOpen ? "close" : "menu"}
-                    initial={{ opacity: 0, rotate: -45, scale: 0.7 }}
-                    animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                    exit={{ opacity: 0, rotate: 45, scale: 0.7 }}
-                    transition={{ duration: 0.15 }}
-                  >
-                    {isMobileMenuOpen ? (
-                      <X className="size-5" />
-                    ) : (
-                      <Menu className="size-5" />
-                    )}
-                  </motion.span>
-                </AnimatePresence>
-              </Button>
-            </div>
+          {/* Logo */}
+          <div className="shrink-0">
+            <Link
+              href="/"
+              className="flex items-center"
+              aria-label="Bechedaw Home"
+            >
+              <Logo variant="full" size="lg" />
+            </Link>
           </div>
 
-          {/* Mobile Search (outside fixed height lock) */}
-          <div className="mt-2.5 border-t border-border/70 pt-2.5 lg:hidden">
+          {/* Desktop Navigation */}
+          <div className="hidden items-center gap-4 md:flex lg:gap-5">
+            <Suspense fallback={<NavLinkList currentPath={null} />}>
+              <CurrentPathNavLinks />
+            </Suspense>
+
+            {/* Search */}
+            <div className="w-48 lg:w-64 xl:w-72">
+              <SearchBar
+                onSearch={handleSearch}
+                placeholder="Search listings..."
+              />
+            </div>
+
+            {/* Theme + Authentication */}
+            <motion.div
+              initial={{ opacity: 0, x: 15 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.2, duration: 0.3 }}
+              className="flex items-center gap-2"
+            >
+              <ThemeToggle />
+              <UserMenu />
+            </motion.div>
+          </div>
+
+          {/* Mobile Actions */}
+          <div className="flex items-center gap-2 md:hidden">
+            <ThemeToggle />
+
+            {/* Compact Search Bar for mobile */}
             <SearchBar
+              placeholder="Search..."
               onSearch={handleSearch}
-              placeholder="Search listings..."
+              className="w-48 lg:w-64"
             />
+
+            <Button
+              variant="outline"
+              size="icon"
+              className="size-10 rounded-xl border-border bg-card text-foreground hover:bg-accent"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-menu"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={isMobileMenuOpen ? "close" : "menu"}
+                  initial={{ opacity: 0, rotate: -45, scale: 0.7 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={{ opacity: 0, rotate: 45, scale: 0.7 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  {isMobileMenuOpen ? (
+                    <X className="size-5" />
+                  ) : (
+                    <Menu className="size-5" />
+                  )}
+                </motion.span>
+              </AnimatePresence>
+            </Button>
           </div>
 
           {/* Mobile Menu */}

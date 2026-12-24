@@ -1,5 +1,5 @@
-import AdminDashboard from "@/components/dashboard/admin/AdminDashboard";
+import AdminOrders from "@/components/dashboard/admin/AdminOrders";
 
 export default function Page() {
-    return <AdminDashboard section="orders" />;
+  return <AdminOrders />;
 }

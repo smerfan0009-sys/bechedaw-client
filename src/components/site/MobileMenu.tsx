@@ -1,6 +1,6 @@
-
 "use client";
 
+import { useState, useSyncExternalStore } from "react";
 import { motion, type Variants } from "motion/react";
 import {
   X,
@@ -16,21 +16,17 @@ import {
   ShoppingBag,
   BarChart2,
   CreditCard,
-  Shield,
+  Heart,
+  Tags,
   Info,
   Mail,
   Sun,
   Moon,
   Check,
+  Plus,
 } from "lucide-react";
-import {
-  useSyncExternalStore,
-} from "react";
 import { useTheme } from "next-themes";
-import {
-  Sheet,
-  SheetContent,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import Image from "next/image";
@@ -38,7 +34,8 @@ import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { authClient, type AuthUser } from "@/lib/auth-client";
 import { Logo } from "./Logo";
-import { SearchBar } from "./SearchBar";
+// SearchBar is now used directly in Navbar mobile section;
+// MobileMenu no longer imports SearchBar to avoid duplicate state
 import { useRouter } from "next/navigation";
 
 const emptySubscribe = () => () => { };
@@ -47,7 +44,7 @@ function useMounted() {
   return useSyncExternalStore(
     emptySubscribe,
     () => true,
-    () => false,
+    () => false
   );
 }
 
@@ -55,7 +52,7 @@ function useCurrentYear() {
   return useSyncExternalStore(
     emptySubscribe,
     () => new Date().getFullYear(),
-    () => 2026,
+    () => 2026
   );
 }
 
@@ -63,7 +60,7 @@ interface MobileMenuProps {
   isOpen: boolean;
   onClose: () => void;
   navLinks: readonly { href: string; label: string }[];
-  currentPath: string;
+  currentPath: string | null;
   isAuthenticated: boolean;
   isAuthPending?: boolean;
   user?: AuthUser | null;
@@ -153,7 +150,7 @@ function ThemeToggle() {
         "rounded-xl border border-border bg-card",
         "text-muted-foreground transition-colors",
         "hover:border-primary/40 hover:bg-primary/5 hover:text-primary",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       )}
       aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
       title={`Switch to ${isDark ? "light" : "dark"} mode`}
@@ -164,11 +161,7 @@ function ThemeToggle() {
         animate={{ opacity: 1, rotate: 0, scale: 1 }}
         transition={{ duration: 0.2 }}
       >
-        {isDark ? (
-          <Moon className="size-5" />
-        ) : (
-          <Sun className="size-5" />
-        )}
+        {isDark ? <Moon className="size-5" /> : <Sun className="size-5" />}
       </motion.span>
     </motion.button>
   );
@@ -203,7 +196,7 @@ function NavLinkItem({
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           isActive
             ? "border-primary/20 bg-primary/10 text-primary"
-            : "border-transparent text-foreground hover:border-border hover:bg-muted/70",
+            : "border-transparent text-foreground hover:border-border hover:bg-muted/70"
         )}
         aria-current={isActive ? "page" : undefined}
       >
@@ -222,7 +215,7 @@ function NavLinkItem({
             "transition-colors duration-200",
             isActive
               ? "text-primary"
-              : "text-muted-foreground group-hover:text-primary",
+              : "text-muted-foreground group-hover:text-primary"
           )}
           aria-hidden="true"
         >
@@ -271,7 +264,7 @@ function UserMenuLink({
           "border border-transparent text-sm font-medium",
           "text-foreground transition-all duration-200",
           "hover:border-border hover:bg-muted/70",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         )}
       >
         <span
@@ -302,8 +295,7 @@ function SellerStatusBadge({ status }: { status: string }) {
       "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
     rejected:
       "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300",
-    none:
-      "border-border bg-muted text-muted-foreground",
+    none: "border-border bg-muted text-muted-foreground",
   } as const;
 
   const labels = {
@@ -320,7 +312,7 @@ function SellerStatusBadge({ status }: { status: string }) {
       className={cn(
         "mt-1 inline-flex items-center rounded-full border",
         "px-2 py-0.5 text-xs font-medium",
-        variants[key] || variants.none,
+        variants[key] || variants.none
       )}
     >
       {labels[key] || labels.none}
@@ -341,20 +333,16 @@ export function MobileMenu({
 }: MobileMenuProps) {
   const router = useRouter();
   const currentYear = useCurrentYear();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const handleSearch = (query: string) => {
-    if (query.trim()) {
-      router.push(`/listings?q=${encodeURIComponent(query.trim())}`);
-      onClose();
-    }
-  };
-
-  // Link নিজেই navigation করবে, এখানে শুধু menu close হবে।
   const handleNavClick = () => {
     onClose();
   };
 
   const handleSignOut = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+
     try {
       const res = await authClient.signOut();
       if (res?.error) {
@@ -370,15 +358,20 @@ export function MobileMenu({
     } catch (error) {
       console.error("Sign out failed:", error);
       toast.error("Couldn't sign you out. Please try again.");
+    } finally {
+      setIsLoggingOut(false);
     }
   };
 
   if (!isOpen) return null;
 
+  const isAdmin = canAccessAdminDashboard || user?.role === "admin";
+  const isSeller = canAccessSellerDashboard;
+  const profileHref = isSeller
+    ? "/dashboard/seller/profile"
+    : "/dashboard/user/profile";
+
   return (
-
-
-
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
         id="mobile-menu"
@@ -386,7 +379,7 @@ export function MobileMenu({
         className={cn(
           "isolate w-full overflow-y-auto p-0 sm:max-w-sm",
           "border-l border-border bg-background text-foreground",
-          "shadow-2xl shadow-black/10",
+          "shadow-2xl shadow-black/10"
         )}
       >
         {/* Top accent line */}
@@ -419,7 +412,7 @@ export function MobileMenu({
                 "border border-border bg-card text-muted-foreground",
                 "transition-colors hover:border-primary/40",
                 "hover:bg-primary/5 hover:text-primary",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               )}
               aria-label="Close menu"
             >
@@ -434,7 +427,7 @@ export function MobileMenu({
           variants={sheetVariants}
           className="space-y-6 p-4"
         >
-          {/* Profile card (moved to top) */}
+          {/* Profile card */}
           {isAuthenticated && user && (
             <motion.div variants={userVariants}>
               <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5 shadow-sm">
@@ -443,7 +436,7 @@ export function MobileMenu({
                   className={cn(
                     "relative flex size-11 shrink-0 items-center justify-center",
                     "overflow-hidden rounded-xl border border-primary/15",
-                    "bg-primary/10",
+                    "bg-primary/10"
                   )}
                 >
                   {user.image ? (
@@ -455,10 +448,7 @@ export function MobileMenu({
                       sizes="44px"
                     />
                   ) : (
-                    <User
-                      className="size-5 text-primary"
-                      aria-hidden="true"
-                    />
+                    <User className="size-5 text-primary" aria-hidden="true" />
                   )}
 
                   {user.emailVerified && (
@@ -496,15 +486,6 @@ export function MobileMenu({
             </motion.div>
           )}
 
-          {/* Search */}
-          <motion.div variants={sectionVariants}>
-            <SearchBar
-              placeholder="Search listings..."
-              className="w-full"
-              onSearch={handleSearch}
-            />
-          </motion.div>
-
           {/* Main navigation */}
           <motion.nav variants={sectionVariants} aria-label="Main navigation">
             <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -515,7 +496,8 @@ export function MobileMenu({
               {navLinks.map((link, index) => {
                 const isActive =
                   currentPath === link.href ||
-                  (link.href !== "/" && currentPath?.startsWith(`${link.href}/`));
+                  (link.href !== "/" &&
+                    currentPath?.startsWith(`${link.href}/`));
 
                 return (
                   <NavLinkItem
@@ -541,75 +523,122 @@ export function MobileMenu({
                   Account
                 </h3>
 
-                <motion.ul variants={sheetVariants} className="space-y-1" role="list">
-                  <UserMenuLink
-                    href="/dashboard/admin"
-                    icon={<LayoutDashboard className="size-5" />}
-                    index={0}
-                    onClick={handleNavClick}
-                  >
-                    Dashboard
-                  </UserMenuLink>
-
-                  {canAccessSellerDashboard && (
-                    <UserMenuLink
-                      href="/seller/dashboard"
-                      icon={<Store className="size-5" />}
-                      index={1}
-                      onClick={handleNavClick}
-                    >
-                      Seller Dashboard
-                    </UserMenuLink>
+                <motion.ul
+                  variants={sheetVariants}
+                  className="space-y-1"
+                  role="list"
+                >
+                  {isSeller && (
+                    <>
+                      <UserMenuLink
+                        href="/dashboard/seller"
+                        icon={<Store className="size-5" />}
+                        index={0}
+                        onClick={handleNavClick}
+                      >
+                        Seller Dashboard
+                      </UserMenuLink>
+                      <UserMenuLink
+                        href="/dashboard/seller/listings"
+                        icon={<PackageIcon className="size-5" />}
+                        index={1}
+                        onClick={handleNavClick}
+                      >
+                        My Listings
+                      </UserMenuLink>
+                      <UserMenuLink
+                        href="/dashboard/seller/listings/create"
+                        icon={<Plus className="size-5" />}
+                        index={2}
+                        onClick={handleNavClick}
+                      >
+                        Create Listing
+                      </UserMenuLink>
+                      <UserMenuLink
+                        href="/dashboard/seller/purchases"
+                        icon={<ShoppingBag className="size-5" />}
+                        index={3}
+                        onClick={handleNavClick}
+                      >
+                        My Purchases
+                      </UserMenuLink>
+                    </>
                   )}
 
-                  <UserMenuLink
-                    href="/dashboard/orders"
-                    icon={<PackageIcon className="size-5" />}
-                    index={2}
-                    onClick={handleNavClick}
-                  >
-                    My Orders
-                  </UserMenuLink>
+                  {!isAdmin && !isSeller && (
+                    <>
+                      <UserMenuLink
+                        href="/dashboard/user"
+                        icon={<LayoutDashboard className="size-5" />}
+                        index={0}
+                        onClick={handleNavClick}
+                      >
+                        {user.role === "seller"
+                          ? "Dashboard (Pending)"
+                          : "Dashboard"}
+                      </UserMenuLink>
+                      <UserMenuLink
+                        href="/dashboard/user/orders"
+                        icon={<PackageIcon className="size-5" />}
+                        index={1}
+                        onClick={handleNavClick}
+                      >
+                        My Orders
+                      </UserMenuLink>
+                      <UserMenuLink
+                        href="/dashboard/user/wishlist"
+                        icon={<Heart className="size-5" />}
+                        index={2}
+                        onClick={handleNavClick}
+                      >
+                        Wishlist
+                      </UserMenuLink>
+                      <UserMenuLink
+                        href="/dashboard/user/payments"
+                        icon={<CreditCard className="size-5" />}
+                        index={3}
+                        onClick={handleNavClick}
+                      >
+                        Payment Methods
+                      </UserMenuLink>
+                      <UserMenuLink
+                        href="/dashboard/user/become-seller"
+                        icon={<Store className="size-5" />}
+                        index={4}
+                        onClick={handleNavClick}
+                      >
+                        Become a Seller
+                      </UserMenuLink>
+                    </>
+                  )}
 
-                  <UserMenuLink
-                    href="/dashboard/wishlist"
-                    icon={<Shield className="size-5" />}
-                    index={3}
-                    onClick={handleNavClick}
-                  >
-                    Wishlist
-                  </UserMenuLink>
-
-                  <UserMenuLink
-                    href="/dashboard/payments"
-                    icon={<CreditCard className="size-5" />}
-                    index={4}
-                    onClick={handleNavClick}
-                  >
-                    Payment Methods
-                  </UserMenuLink>
-
-                  <UserMenuLink
-                    href="/settings"
-                    icon={<Settings className="size-5" />}
-                    index={5}
-                    onClick={handleNavClick}
-                  >
-                    Settings
-                  </UserMenuLink>
+                  {!isAdmin && (
+                    <UserMenuLink
+                      href={profileHref}
+                      icon={<Settings className="size-5" />}
+                      index={5}
+                      onClick={handleNavClick}
+                    >
+                      Profile Settings
+                    </UserMenuLink>
+                  )}
                 </motion.ul>
               </motion.nav>
 
               {/* Admin links */}
-              {canAccessAdminDashboard && (
+              {isAdmin && (
                 <motion.nav variants={sectionVariants} aria-label="Admin menu">
                   <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Administration
                   </h3>
 
-                  <motion.ul variants={sheetVariants} className="space-y-1" role="list">
+                  <motion.ul
+                    variants={sheetVariants}
+                    className="space-y-1"
+                    role="list"
+                  >
                     <UserMenuLink
-                      href="/admin"
+                      href="/dashboard/admin"
                       icon={<LayoutDashboard className="size-5" />}
                       index={0}
                       onClick={handleNavClick}
@@ -618,7 +647,7 @@ export function MobileMenu({
                     </UserMenuLink>
 
                     <UserMenuLink
-                      href="/admin/users"
+                      href="/dashboard/admin/users"
                       icon={<User className="size-5" />}
                       index={1}
                       onClick={handleNavClick}
@@ -627,7 +656,7 @@ export function MobileMenu({
                     </UserMenuLink>
 
                     <UserMenuLink
-                      href="/admin/sellers"
+                      href="/dashboard/admin/sellers"
                       icon={<Store className="size-5" />}
                       index={2}
                       onClick={handleNavClick}
@@ -636,9 +665,27 @@ export function MobileMenu({
                     </UserMenuLink>
 
                     <UserMenuLink
-                      href="/admin/analytics"
-                      icon={<BarChart2 className="size-5" />}
+                      href="/dashboard/admin/categories"
+                      icon={<Tags className="size-5" />}
                       index={3}
+                      onClick={handleNavClick}
+                    >
+                      Categories
+                    </UserMenuLink>
+
+                    <UserMenuLink
+                      href="/dashboard/admin/orders"
+                      icon={<PackageIcon className="size-5" />}
+                      index={4}
+                      onClick={handleNavClick}
+                    >
+                      Orders
+                    </UserMenuLink>
+
+                    <UserMenuLink
+                      href="/dashboard/admin/analytics"
+                      icon={<BarChart2 className="size-5" />}
+                      index={5}
                       onClick={handleNavClick}
                     >
                       Analytics
@@ -651,6 +698,7 @@ export function MobileMenu({
               <motion.div variants={sectionVariants}>
                 <motion.button
                   type="button"
+                  disabled={isLoggingOut}
                   onClick={handleSignOut}
                   whileHover={{ x: 2 }}
                   whileTap={{ scale: 0.98 }}
@@ -660,10 +708,11 @@ export function MobileMenu({
                     "px-3.5 py-3 text-sm font-medium text-destructive",
                     "transition-colors hover:bg-destructive/10",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/40",
+                    isLoggingOut && "pointer-events-none opacity-60"
                   )}
                 >
                   <LogOut className="size-5" aria-hidden="true" />
-                  <span>Sign out</span>
+                  <span>{isLoggingOut ? "Signing out..." : "Sign out"}</span>
                 </motion.button>
               </motion.div>
             </motion.div>
@@ -687,7 +736,7 @@ export function MobileMenu({
                     "text-sm font-semibold text-primary-foreground",
                     "shadow-md shadow-primary/15 transition-all",
                     "hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/20",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   )}
                 >
                   <LogIn className="size-4" aria-hidden="true" />
@@ -707,7 +756,7 @@ export function MobileMenu({
                     "rounded-xl border border-border bg-card px-4 py-3",
                     "text-sm font-semibold text-foreground",
                     "transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   )}
                 >
                   <User className="size-4" aria-hidden="true" />

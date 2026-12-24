@@ -3,6 +3,7 @@ const API_URL = (
 ).replace(/\/+$/, "");
 
 interface ApiResponse<T> {
+  meta?: { page: number; limit: number; total: number; pages: number };
   success: boolean;
   data: T;
   message?: string;
@@ -23,10 +24,10 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest<T>(
+export async function apiRequestWithMeta<T>(
   endpoint: string,
   options: RequestInit = {},
-): Promise<T> {
+): Promise<ApiResponse<T>> {
   const isFormData = options.body instanceof FormData;
 
   const response = await fetch(`${API_URL}/api${endpoint}`, {
@@ -58,5 +59,9 @@ export async function apiRequest<T>(
     );
   }
 
-  return result.data;
+  return result;
+}
+
+export async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  return (await apiRequestWithMeta<T>(endpoint, options)).data;
 }

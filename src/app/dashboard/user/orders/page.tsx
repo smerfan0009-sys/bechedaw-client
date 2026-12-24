@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, MotionConfig } from "motion/react";
 import {
@@ -13,11 +14,13 @@ import {
   Package,
   RefreshCw,
   ShoppingBag,
+  Star,
   Truck,
   XCircle,
 } from "lucide-react";
 
 import { apiRequest } from "@/lib/api";
+import { toast } from "@/lib/toast";
 
 type OrderStatus =
   | "pending"
@@ -34,6 +37,7 @@ interface Order {
   buyerId: string;
   sellerId: string;
   listingId: string;
+  title?: string;
   amount: number;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
@@ -134,7 +138,18 @@ function OrderSkeleton() {
   );
 }
 
-function OrderCard({ order }: { order: Order }) {
+function OrderCard({
+  order,
+  onMarkDelivered,
+  onLeaveReview,
+}: {
+  order: Order;
+  onMarkDelivered?: () => void;
+  onLeaveReview?: () => void;
+}) {
+  const isShipped = order.status === "shipped";
+  const isDelivered = order.status === "delivered";
+
   return (
     <motion.article
       layout
@@ -157,7 +172,7 @@ function OrderCard({ order }: { order: Order }) {
               {formatDate(order.createdAt)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Listing ID: {order.listingId}
+              {order.title || `Listing ID: ${order.listingId}`}
             </p>
           </div>
         </div>
@@ -199,12 +214,35 @@ function OrderCard({ order }: { order: Order }) {
           View details
           <ArrowRight className="h-4 w-4" />
         </Link>
+
+        {/* Action buttons */}
+        {isShipped && (
+          <button
+            type="button"
+            onClick={onMarkDelivered}
+            disabled={!!onMarkDelivered} // placeholder for loading state
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border transition-colors hover:bg-muted"
+          >
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+          </button>
+        )}
+
+        {isDelivered && !onLeaveReview && (
+          <button
+            type="button"
+            onClick={onLeaveReview}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border transition-colors hover:bg-muted"
+          >
+            <Star className="h-4 w-4 text-amber-500" />
+          </button>
+        )}
       </div>
     </motion.article>
   );
 }
 
 export default function Page() {
+  const router = useRouter();
   const [orders, setOrders] = useState<Order[]>([]);
   const [total, setTotal] = useState(0);
   const [filter, setFilter] = useState<Filter>("all");
@@ -228,6 +266,30 @@ export default function Page() {
       setLoading(false);
     }
   }, []);
+
+  const handleMarkDelivered = useCallback(async (orderId: string) => {
+    try {
+      await apiRequest<Order>(`/orders/${orderId}/deliver`, {
+        method: "PATCH",
+      });
+      await loadOrders();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to mark order as delivered.",
+      );
+    }
+  }, [loadOrders]);
+
+  const handleLeaveReview = useCallback(async (orderId: string) => {
+    try {
+      // Navigate to reviews page with orderId query param
+      router.push(`/dashboard/user/reviews?orderId=${orderId}`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to open review form.",
+      );
+    }
+  }, [router]);
 
   useEffect(() => {
     let isMounted = true;
@@ -454,7 +516,12 @@ export default function Page() {
         ) : (
           <div className="space-y-4">
             {filteredOrders.map((order) => (
-              <OrderCard key={order._id} order={order} />
+              <OrderCard
+                key={order._id}
+                order={order}
+                onMarkDelivered={() => handleMarkDelivered(order._id)}
+                onLeaveReview={() => handleLeaveReview(order._id)}
+              />
             ))}
           </div>
         )}
