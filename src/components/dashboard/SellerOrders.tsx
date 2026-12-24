@@ -158,8 +158,16 @@ export default function SellerOrders({ mode }: { mode: "sales" | "purchases" }) 
                     <div><p className="text-xs text-muted-foreground">Date</p><p>{date(order.createdAt)}</p></div>
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <button className={button} onClick={() => open(order, "details")}>Details</button>
-                    {mode === "sales" && order.status === "pending" && order.paymentStatus === "paid" && <button className={button} onClick={() => open(order, "confirm")}>Confirm order</button>}
+                    <Link
+                      href={
+                        mode === "sales"
+                          ? `/dashboard/seller/sales/${encodeURIComponent(order._id)}`
+                          : `/dashboard/seller/purchases/${encodeURIComponent(order._id)}`
+                      }
+                      className={button}
+                    >
+                      Details
+                    </Link>                    {mode === "sales" && order.status === "pending" && order.paymentStatus === "paid" && <button className={button} onClick={() => open(order, "confirm")}>Confirm order</button>}
                     {mode === "sales" && order.status === "confirmed" && <button className={button} onClick={() => open(order, "ship")}>Mark shipped</button>}
                     {mode === "purchases" && order.status === "shipped" && <button className={button} onClick={() => open(order, "deliver")}>Mark delivered</button>}
                     {mode === "purchases" && order.status === "delivered" && <button className={button} onClick={() => open(order, "review")}>Review</button>}

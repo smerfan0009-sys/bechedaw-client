@@ -46,7 +46,7 @@ const itemVariants: Variants = {
 const quickLinks = [
   { href: "/", label: "Home" },
   { href: "/listings", label: "Browse Listings" },
-  { href: "/categories", label: "Categories" },
+  { href: "#categories", label: "Categories" },
 ];
 
 const companyLinks = [

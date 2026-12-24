@@ -75,8 +75,8 @@ interface OrderResponse {
 }
 
 interface PaymentResponse {
-  transactionId: string;
-  gatewayUrl: string;
+  url: string;
+  sessionId: string;
   reusedSession?: boolean;
 }
 
@@ -91,10 +91,12 @@ interface ListingResult {
   error: string | null;
 }
 
-// SSLCommerz gateway domains used by the existing backend.
+// --------------------------------------------------
+// Stripe Configuration
+// --------------------------------------------------
+
 const TRUSTED_PAYMENT_HOSTS = new Set([
-  "sandbox.sslcommerz.com",
-  "securepay.sslcommerz.com",
+  "checkout.stripe.com",
 ]);
 
 // --------------------------------------------------
@@ -128,7 +130,7 @@ function getTrustedGatewayUrl(value: string): string {
   try {
     gateway = new URL(value);
   } catch {
-    throw new Error("Invalid payment gateway URL.");
+    throw new Error("Invalid Stripe Checkout URL.");
   }
 
   const trustedHost = TRUSTED_PAYMENT_HOSTS.has(
@@ -139,10 +141,11 @@ function getTrustedGatewayUrl(value: string): string {
     gateway.protocol !== "https:" ||
     !trustedHost ||
     gateway.username ||
-    gateway.password
+    gateway.password ||
+    gateway.port
   ) {
     throw new Error(
-      "The payment gateway URL is not a trusted SSLCommerz destination.",
+      "The payment URL is not a trusted Stripe Checkout destination.",
     );
   }
 
@@ -233,7 +236,9 @@ function ShippingForm({
     [],
   );
 
-  const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleFormSubmit = (
+    event: FormEvent<HTMLFormElement>,
+  ) => {
     event.preventDefault();
 
     if (isSubmitting) return;
@@ -268,7 +273,6 @@ function ShippingForm({
         </div>
       </div>
 
-      {/* Full Name */}
       <div className="space-y-2">
         <label htmlFor="fullName" className="text-sm font-medium">
           Full Name
@@ -291,7 +295,6 @@ function ShippingForm({
         </div>
       </div>
 
-      {/* Phone */}
       <div className="space-y-2">
         <label htmlFor="phone" className="text-sm font-medium">
           Phone Number
@@ -315,7 +318,6 @@ function ShippingForm({
         </p>
       </div>
 
-      {/* Street Address */}
       <div className="space-y-2">
         <label htmlFor="addressLine1" className="text-sm font-medium">
           Street Address
@@ -338,7 +340,6 @@ function ShippingForm({
         </div>
       </div>
 
-      {/* City and Country */}
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
           <label htmlFor="city" className="text-sm font-medium">
@@ -376,7 +377,6 @@ function ShippingForm({
         </div>
       </div>
 
-      {/* Buttons */}
       <div className="flex flex-col gap-3 pt-2 sm:flex-row">
         <Button
           type="submit"
@@ -502,7 +502,7 @@ function CheckoutContent() {
   // Prevent duplicate order creation.
   const submittingRef = useRef(false);
 
-  // Prevent duplicate payment initiation requests.
+  // Prevent duplicate Stripe requests.
   const paymentSubmittingRef = useRef(false);
 
   // --------------------------------------------------
@@ -555,7 +555,6 @@ function CheckoutContent() {
     };
   }, [listingId]);
 
-  // Use only the result belonging to the current listing ID.
   const hasCurrentListingResult =
     listingResult?.id === listingId;
 
@@ -569,6 +568,151 @@ function CheckoutContent() {
 
   const isListingLoading =
     Boolean(listingId) && !hasCurrentListingResult;
+
+  // --------------------------------------------------
+  // Stripe Payment Initiation
+  // --------------------------------------------------
+
+  const initiatePayment = async (orderId: string) => {
+    if (paymentSubmittingRef.current) return;
+
+    paymentSubmittingRef.current = true;
+
+    setIsPaymentPending(true);
+    setPaymentError(null);
+
+    try {
+      // apiRequest automatically returns response.data.
+      // Expected result:
+      // {
+      //   url: "https://checkout.stripe.com/...",
+      //   sessionId: "cs_test_...",
+      //   reusedSession: false
+      // }
+
+      const paymentResult = await apiRequest<PaymentResponse>(
+        "/payments/initiate",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            orderId,
+          }),
+        },
+      );
+
+      if (
+        !paymentResult ||
+        typeof paymentResult.url !== "string" ||
+        !paymentResult.url.trim()
+      ) {
+        throw new Error(
+          "Stripe Checkout URL was not returned by the server.",
+        );
+      }
+
+      if (
+        typeof paymentResult.sessionId !== "string" ||
+        !paymentResult.sessionId.trim()
+      ) {
+        throw new Error(
+          "Stripe Checkout Session ID was not returned by the server.",
+        );
+      }
+
+      const checkoutUrl = getTrustedGatewayUrl(
+        paymentResult.url,
+      );
+
+      // Redirect to Stripe Checkout.
+      window.location.assign(checkoutUrl);
+    } catch (error: unknown) {
+      const message = getErrorMessage(error);
+
+      setPaymentError(message);
+
+      toast.error(
+        `Payment initiation failed: ${message}`,
+      );
+    } finally {
+      paymentSubmittingRef.current = false;
+      setIsPaymentPending(false);
+    }
+  };
+
+  // --------------------------------------------------
+  // Order Creation
+  // --------------------------------------------------
+
+  const handleSubmit = async (
+    address: ShippingAddress,
+  ) => {
+    if (submittingRef.current || !listing) return;
+
+    submittingRef.current = true;
+    setIsSubmitting(true);
+
+    try {
+      // Step 1: Create order.
+      const orderResult = await apiRequest<OrderResponse>(
+        "/orders",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            listingId,
+            shippingAddress: address,
+          }),
+        },
+      );
+
+      if (
+        !orderResult?.orderId ||
+        typeof orderResult.orderId !== "string"
+      ) {
+        throw new Error(
+          "Order creation returned an invalid order ID.",
+        );
+      }
+
+      // Step 2: Save order for retry.
+      const createdOrder: OrderState = {
+        orderId: orderResult.orderId,
+        amount: Number(orderResult.amount),
+      };
+
+      setOrder(createdOrder);
+      setShippingFormShown(false);
+
+      toast.success("Your order has been created.");
+
+      // Step 3: Initiate Stripe payment.
+      // Failed payment will NOT create another order.
+      await initiatePayment(createdOrder.orderId);
+    } catch (error: unknown) {
+      toast.error(
+        `Order creation failed: ${getErrorMessage(error)}`,
+      );
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
+    }
+  };
+
+  // --------------------------------------------------
+  // Retry Payment
+  // --------------------------------------------------
+
+  const handleRetryPayment = () => {
+    if (
+      !order ||
+      isPaymentPending ||
+      isSubmitting ||
+      paymentSubmittingRef.current
+    ) {
+      return;
+    }
+
+    void initiatePayment(order.orderId);
+  };
 
   // --------------------------------------------------
   // Basic Validation
@@ -624,131 +768,6 @@ function CheckoutContent() {
     );
   }
 
-  // Backend currently allows both user and seller roles to buy.
-  // Therefore, do not block every seller based on businessName.
-
-  // --------------------------------------------------
-  // Payment Initiation
-  // --------------------------------------------------
-
-  const initiatePayment = async (orderId: string) => {
-    if (paymentSubmittingRef.current) return;
-
-    paymentSubmittingRef.current = true;
-
-    setIsPaymentPending(true);
-    setPaymentError(null);
-
-    try {
-      const paymentResult =
-        await apiRequest<PaymentResponse>(
-          "/payments/initiate",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              orderId,
-            }),
-          },
-        );
-
-      if (!paymentResult?.gatewayUrl) {
-        throw new Error(
-          "Payment gateway URL was not returned.",
-        );
-      }
-
-      const gatewayUrl = getTrustedGatewayUrl(
-        paymentResult.gatewayUrl,
-      );
-
-      // Redirect to the verified SSLCommerz gateway.
-      window.location.assign(gatewayUrl);
-    } catch (error: unknown) {
-      const message = getErrorMessage(error);
-
-      setPaymentError(message);
-
-      toast.error(
-        `Payment initiation failed: ${message}`,
-      );
-    } finally {
-      paymentSubmittingRef.current = false;
-      setIsPaymentPending(false);
-    }
-  };
-
-  // --------------------------------------------------
-  // Order Creation
-  // --------------------------------------------------
-
-  const handleSubmit = async (
-    address: ShippingAddress,
-  ) => {
-    if (submittingRef.current || !listing) return;
-
-    submittingRef.current = true;
-    setIsSubmitting(true);
-
-    try {
-      // Step 1: Create the order using the existing API.
-      const orderResult =
-        await apiRequest<OrderResponse>(
-          "/orders",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              listingId,
-              shippingAddress: address,
-            }),
-          },
-        );
-
-      if (
-        !orderResult?.orderId ||
-        typeof orderResult.orderId !== "string"
-      ) {
-        throw new Error(
-          "Order creation returned an invalid order ID.",
-        );
-      }
-
-      // Keep the created order for payment retry.
-      const createdOrder: OrderState = {
-        orderId: orderResult.orderId,
-        amount: Number(orderResult.amount),
-      };
-
-      setOrder(createdOrder);
-
-      setShippingFormShown(false);
-
-      toast.success("Your order has been created.");
-
-      // Step 2: Initiate payment for the created order.
-      // If payment fails, this order remains available for retry.
-      await initiatePayment(createdOrder.orderId);
-    } catch (error: unknown) {
-      toast.error(
-        `Order creation failed: ${getErrorMessage(error)}`,
-      );
-    } finally {
-      submittingRef.current = false;
-      setIsSubmitting(false);
-    }
-  };
-
-  // --------------------------------------------------
-  // Retry Payment
-  // --------------------------------------------------
-
-  const handleRetryPayment = () => {
-    if (!order || isPaymentPending || isSubmitting) {
-      return;
-    }
-
-    void initiatePayment(order.orderId);
-  };
-
   // --------------------------------------------------
   // Display Amount
   // --------------------------------------------------
@@ -763,7 +782,6 @@ function CheckoutContent() {
 
   return (
     <div className="min-h-screen bg-muted/20">
-
       {/* Header */}
       <div className="border-b bg-background">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 md:px-8">
@@ -775,9 +793,7 @@ function CheckoutContent() {
               <ShoppingBag className="h-5 w-5" />
             </div>
 
-            <span className="text-xl">
-              Bechedaw
-            </span>
+            <span className="text-xl">Bechedaw</span>
           </Link>
 
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -788,7 +804,6 @@ function CheckoutContent() {
       </div>
 
       <div className="mx-auto max-w-6xl px-4 py-8 md:px-8 md:py-12">
-
         {/* Breadcrumb */}
         <motion.nav
           initial={{ opacity: 0, x: -10 }}
@@ -796,10 +811,7 @@ function CheckoutContent() {
           aria-label="Breadcrumb"
           className="mb-8 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
         >
-          <Link
-            href="/"
-            className="transition-colors hover:text-primary"
-          >
+          <Link href="/" className="transition-colors hover:text-primary">
             Home
           </Link>
 
@@ -848,18 +860,17 @@ function CheckoutContent() {
           animate="visible"
           className="grid items-start gap-8 lg:grid-cols-[1fr_360px]"
         >
-
           {/* Left Column */}
           <motion.div
             variants={fadeUp}
             className="space-y-6"
           >
-
             {/* Product Card */}
             <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
               <div className="border-b px-5 py-5 md:px-7">
                 <div className="flex items-center gap-2">
                   <Package className="h-5 w-5 text-primary" />
+
                   <h2 className="font-semibold">
                     Order Details
                   </h2>
@@ -868,7 +879,6 @@ function CheckoutContent() {
 
               <div className="p-5 md:p-7">
                 <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-
                   <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                     <ShoppingBag className="h-10 w-10" />
                   </div>
@@ -906,10 +916,10 @@ function CheckoutContent() {
                 </div>
 
                 <div className="mt-7 grid gap-3 border-t pt-6 sm:grid-cols-2">
-
                   <div className="rounded-xl bg-muted/50 p-4">
                     <div className="mb-2 flex items-center gap-2 text-muted-foreground">
                       <FileText className="h-4 w-4" />
+
                       <span className="text-xs font-medium">
                         Listing ID
                       </span>
@@ -923,6 +933,7 @@ function CheckoutContent() {
                   <div className="rounded-xl bg-muted/50 p-4">
                     <div className="mb-2 flex items-center gap-2 text-muted-foreground">
                       <CheckCircle2 className="h-4 w-4" />
+
                       <span className="text-xs font-medium">
                         Availability
                       </span>
@@ -932,7 +943,6 @@ function CheckoutContent() {
                       Available for purchase
                     </p>
                   </div>
-
                 </div>
               </div>
             </section>
@@ -940,7 +950,6 @@ function CheckoutContent() {
             {/* Shipping Information */}
             <section className="rounded-2xl border bg-card p-5 shadow-sm md:p-7">
               <div className="flex items-start gap-4">
-
                 <div className="rounded-xl bg-primary/10 p-3 text-primary">
                   <Truck className="h-6 w-6" />
                 </div>
@@ -977,7 +986,6 @@ function CheckoutContent() {
                 {order && (
                   <CheckCircle2 className="h-6 w-6 shrink-0 text-green-600" />
                 )}
-
               </div>
             </section>
 
@@ -1002,7 +1010,6 @@ function CheckoutContent() {
                   className="overflow-hidden rounded-2xl border border-green-500/30 bg-green-500/5 p-5 md:p-7"
                 >
                   <div className="flex items-start gap-3">
-
                     <div className="rounded-full bg-green-500/15 p-2 text-green-600">
                       <Check className="h-5 w-5" />
                     </div>
@@ -1018,10 +1025,7 @@ function CheckoutContent() {
                       </p>
 
                       {paymentError ? (
-                        <div
-                          className="mt-3"
-                          aria-live="polite"
-                        >
+                        <div className="mt-3" aria-live="polite">
                           <p className="text-sm font-medium text-destructive">
                             Payment could not be initiated.
                           </p>
@@ -1039,7 +1043,7 @@ function CheckoutContent() {
                       ) : (
                         <p className="mt-2 text-sm text-muted-foreground">
                           Your order has been created.
-                          Complete payment through SSLCommerz
+                          Complete payment through Stripe Checkout
                           to confirm your purchase.
                         </p>
                       )}
@@ -1048,7 +1052,6 @@ function CheckoutContent() {
                 </motion.section>
               )}
             </AnimatePresence>
-
           </motion.div>
 
           {/* Right Column */}
@@ -1056,13 +1059,12 @@ function CheckoutContent() {
             variants={fadeUp}
             className="space-y-5 lg:sticky lg:top-8"
           >
-
             {/* Order Summary */}
             <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-
               <div className="bg-primary px-6 py-5 text-primary-foreground">
                 <div className="flex items-center gap-2">
                   <CreditCard className="h-5 w-5" />
+
                   <h2 className="font-semibold">
                     Order Summary
                   </h2>
@@ -1074,7 +1076,6 @@ function CheckoutContent() {
               </div>
 
               <div className="space-y-5 p-6">
-
                 <div className="flex justify-between gap-3 text-sm">
                   <span className="text-muted-foreground">
                     Product
@@ -1117,7 +1118,7 @@ function CheckoutContent() {
                   </div>
                 </div>
 
-                {/* Main Checkout Button */}
+                {/* Checkout Button */}
                 <Button
                   type="button"
                   className="h-12 w-full gap-2 text-base font-semibold shadow-md transition-all hover:shadow-lg"
@@ -1147,6 +1148,7 @@ function CheckoutContent() {
                   ) : order ? (
                     <>
                       <CreditCard className="h-5 w-5" />
+
                       {paymentError
                         ? "Retry Payment"
                         : "Continue to Payment"}
@@ -1161,10 +1163,9 @@ function CheckoutContent() {
 
                 <p className="text-center text-xs leading-relaxed text-muted-foreground">
                   {order
-                    ? "Continue to SSLCommerz to complete your payment."
+                    ? "Continue to Stripe Checkout to complete your payment."
                     : "Payment will be initiated after your order is created."}
                 </p>
-
               </div>
             </section>
 
@@ -1175,7 +1176,6 @@ function CheckoutContent() {
               </h3>
 
               <div className="space-y-4">
-
                 <div className="flex items-center gap-3">
                   <div className="rounded-lg bg-green-500/10 p-2 text-green-600">
                     <ShieldCheck className="h-4 w-4" />
@@ -1223,7 +1223,6 @@ function CheckoutContent() {
                     </p>
                   </div>
                 </div>
-
               </div>
             </section>
 
@@ -1235,7 +1234,6 @@ function CheckoutContent() {
               <ArrowLeft className="h-4 w-4" />
               Back to listing
             </Link>
-
           </motion.aside>
         </motion.div>
       </div>
@@ -1250,7 +1248,6 @@ function CheckoutContent() {
         }}
       >
         <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl p-0 sm:max-w-lg">
-
           <div className="border-b p-6">
             <div className="mb-3 inline-flex rounded-xl bg-primary/10 p-3 text-primary">
               <MapPin className="h-6 w-6" />
@@ -1273,10 +1270,8 @@ function CheckoutContent() {
               isSubmitting={isSubmitting}
             />
           </div>
-
         </DialogContent>
       </Dialog>
-
     </div>
   );
 }

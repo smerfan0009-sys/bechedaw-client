@@ -26,7 +26,7 @@ import { useAuth } from "@/hooks/useAuth";
 const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/listings", label: "Browse Listings" },
-  { href: "/categories", label: "Categories" },
+  { href: "/#categories", label: "Categories" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ] as const;
@@ -89,14 +89,28 @@ function ThemeToggle() {
     </Button>
   );
 }
-
 function NavLinkList({ currentPath }: { currentPath: string | null }) {
+  const handleLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) => {
+    if (href === "/#categories" && currentPath === "/") {
+      const target = document.getElementById("categories");
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: "smooth" });
+        window.history.pushState(null, "", "/#categories");
+      }
+    }
+  };
+
   return (
     <div className="flex items-center gap-1">
       {NAV_LINKS.map((link, index) => {
         const isActive =
-          currentPath === link.href ||
-          (link.href !== "/" && currentPath?.startsWith(`${link.href}/`));
+          !link.href.includes("#") &&
+          (currentPath === link.href ||
+            (link.href !== "/" && currentPath?.startsWith(`${link.href}/`)));
 
         return (
           <motion.div
@@ -111,6 +125,7 @@ function NavLinkList({ currentPath }: { currentPath: string | null }) {
           >
             <Link
               href={link.href}
+              onClick={(e) => handleLinkClick(e, link.href)}
               className={cn(
                 "relative rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-200",
                 isActive
@@ -135,6 +150,7 @@ function NavLinkList({ currentPath }: { currentPath: string | null }) {
     </div>
   );
 }
+
 
 function CurrentPathNavLinks() {
   const pathname = usePathname();

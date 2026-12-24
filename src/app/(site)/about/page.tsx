@@ -65,7 +65,7 @@ export default function AboutPage() {
       <div className="py-12 text-center">
         <h1 className="text-3xl font-bold mb-6">About Bechedaw</h1>
         <p className="text-muted-foreground max-w-2xl mx-auto">
-          Welcome to Bechedaw! We're a marketplace for pre-owned goods.
+          Welcome to Bechedaw! We&apos;re a marketplace for pre-owned goods.
         </p>
       </div>
     );
