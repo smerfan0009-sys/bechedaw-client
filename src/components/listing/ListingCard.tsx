@@ -32,6 +32,8 @@ interface ListingCardProps {
   categoryName?: string;
   isSaved?: boolean;
   onToggleWishlist?: (listingId: string) => void;
+  canWishlist?: boolean;
+  canBuy?: boolean;
 }
 
 export default function ListingCard({
@@ -39,6 +41,8 @@ export default function ListingCard({
   categoryName,
   isSaved = false,
   onToggleWishlist,
+  canWishlist,
+  canBuy,
 }: ListingCardProps) {
   const href = `/listings/${listing._id}`;
   const cover = listing.images?.[0];
@@ -87,19 +91,21 @@ export default function ListingCard({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => onToggleWishlist?.(listing._id)}
-          aria-label="Save listing"
-          className="absolute top-3 right-3 h-9 w-9 rounded-full bg-background/90 flex items-center justify-center shadow-sm hover:bg-background transition-colors"
-        >
-          <Heart
-            className={`h-4 w-4 transition-colors ${isSaved
-                ? "fill-rose-500 text-rose-500"
-                : "text-foreground/80 hover:text-rose-500"
-              }`}
-          />
-        </button>
+        {canWishlist && (
+          <button
+            type="button"
+            onClick={() => onToggleWishlist?.(listing._id)}
+            aria-label="Save listing"
+            className="absolute top-3 right-3 h-9 w-9 rounded-full bg-background/90 flex items-center justify-center shadow-sm hover:bg-background transition-colors"
+          >
+            <Heart
+              className={`h-4 w-4 transition-colors ${isSaved
+                  ? "fill-rose-500 text-rose-500"
+                  : "text-foreground/80 hover:text-rose-500"
+                }`}
+            />
+          </button>
+        )}
 
         <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between text-white pointer-events-none">
           <div>

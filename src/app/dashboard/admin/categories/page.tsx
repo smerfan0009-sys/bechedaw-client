@@ -1,5 +1,5 @@
-import AdminDashboard from "@/components/dashboard/admin/AdminDashboard";
+import CategoryManagement from "@/components/dashboard/admin/CategoryManagement";
 
 export default function Page() {
-    return <AdminDashboard section="categories" />;
+  return <CategoryManagement />;
 }

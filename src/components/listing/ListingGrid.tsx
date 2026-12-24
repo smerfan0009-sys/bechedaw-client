@@ -1,7 +1,9 @@
 "use client";
 
+import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { useWishlist } from "@/hooks/useWishlist";
+import { useAuth } from "@/hooks/useAuth";
 import type { Category } from "@/hooks/useCategories";
 import type { Listing } from "@/hooks/useListings";
 import ListingCard from "./ListingCard";
@@ -32,6 +34,21 @@ export default function ListingGrid({
   skeletonCount = 4,
 }: ListingGridProps) {
   const { isInWishlist, toggleWishlist } = useWishlist();
+  const { user, isPending } = useAuth();
+
+  // Compute per-listings permissions (stable ref so Card doesn't re-render on every render)
+  const canWishlist = useMemo(() => {
+    if (!user || isPending) return false;
+    // Admin can wishlist anything; sellers cannot wishlist their own listing
+    return user.role !== "admin" && user.role !== "seller";
+  }, [user, isPending]);
+
+  const canBuy = useMemo(() => {
+    if (!user || isPending) return false;
+    // Buyers (user or seller with approved status) can buy non-sold listings
+    // Admin can buy anything
+    return user.role !== "admin" ? (user.role === "user" || user.sellerStatus === "approved") : true;
+  }, [user, isPending]);
 
   if (loading) {
     return (
@@ -58,6 +75,10 @@ export default function ListingGrid({
             ? category?.name
             : categories.find((c) => c._id === category)?.name;
 
+        // Seller check: if the listing user is the current seller, they can't wishlist/buy
+        const isSellerOwned =
+          user?.role === "seller" && listing.sellerId === user.id;
+
         return (
           <ListingCard
             key={listing._id}
@@ -65,6 +86,8 @@ export default function ListingGrid({
             categoryName={categoryName}
             isSaved={isInWishlist(listing._id)}
             onToggleWishlist={() => toggleWishlist(listing._id)}
+            canWishlist={canWishlist && !isSellerOwned}
+            canBuy={canBuy && !isSellerOwned}
           />
         );
       })}

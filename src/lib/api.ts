@@ -9,6 +9,7 @@ interface ApiResponse<T> {
   error?: {
     code?: string;
     message?: string;
+    details?: unknown;
   };
 }
 
@@ -16,6 +17,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly code?: string,
+    public readonly details?: unknown,
   ) {
     super(message);
   }
@@ -36,12 +38,23 @@ export async function apiRequest<T>(
     },
   });
 
-  const result = (await response.json()) as ApiResponse<T>;
+  const body = await response.text();
+  let result: ApiResponse<T>;
+  try {
+    result = JSON.parse(body) as ApiResponse<T>;
+  } catch {
+    const dependencyError = body.match(/Cannot delete category: \d+ active listing\(s\) depend on it/);
+    const duplicateError = body.match(/Category with slug "[a-z0-9-]+" already exists/);
+    throw new ApiError(
+      dependencyError?.[0] || duplicateError?.[0] || "The server could not complete the request.",
+    );
+  }
 
   if (!response.ok || !result.success) {
     throw new ApiError(
       result.error?.message || result.message || "Something went wrong.",
       result.error?.code,
+      result.error?.details,
     );
   }
 

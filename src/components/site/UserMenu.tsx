@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { useState, type ReactNode } from "react";
+import { motion } from "motion/react";
 import {
   LayoutDashboard,
   Store,
@@ -12,6 +12,8 @@ import {
   User,
   Shield,
   Crown,
+  Heart,
+  ShoppingBag,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -115,6 +117,12 @@ function RoleBadge({
     },
   };
 
+  const statusStyles: Record<string, string> = {
+    approved: "text-emerald-700 dark:text-emerald-300",
+    pending: "text-amber-700 dark:text-amber-300",
+    rejected: "text-rose-700 dark:text-rose-300",
+  };
+
   const config =
     roleConfig[role as keyof typeof roleConfig] || roleConfig.user;
   const Icon = config.icon;
@@ -128,8 +136,13 @@ function RoleBadge({
     >
       <Icon className="h-3 w-3" strokeWidth={2.4} />
       {role.charAt(0).toUpperCase() + role.slice(1)}
-      {role === "seller" && sellerStatus && (
-        <span className="ml-0.5 rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+      {role === "seller" && sellerStatus && sellerStatus !== "none" && (
+        <span
+          className={cn(
+            "ml-0.5 rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-semibold",
+            statusStyles[sellerStatus] || "text-muted-foreground"
+          )}
+        >
           {sellerStatus.charAt(0).toUpperCase() + sellerStatus.slice(1)}
         </span>
       )}
@@ -139,6 +152,8 @@ function RoleBadge({
 
 export function UserMenu() {
   const router = useRouter();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
   const {
     user,
     isAuthenticated,
@@ -148,6 +163,9 @@ export function UserMenu() {
   } = useAuth();
 
   const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+
     try {
       const res = await authClient.signOut();
       if (res?.error) {
@@ -162,16 +180,20 @@ export function UserMenu() {
     } catch (error) {
       console.error("Sign out failed:", error);
       toast.error("Couldn't sign you out. Please try again.");
+    } finally {
+      setIsLoggingOut(false);
     }
   };
+
   const getInitials = (name?: string | null) => {
-    if (!name) return "U";
+    if (!name?.trim()) return "U";
     return name
-      .split(" ")
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
       .map((n) => n[0])
       .join("")
-      .toUpperCase()
-      .slice(0, 2);
+      .toUpperCase();
   };
 
   if (isPending) {
@@ -213,7 +235,7 @@ export function UserMenu() {
           nativeButton={false}
           render={<Link href="/register" />}
           className={cn(
-            "group relative h-9 overflow-hidden whitespace-nowrap rounded-full px-4.5 text-sm font-semibold",
+            "group relative h-9 overflow-hidden whitespace-nowrap rounded-full px-5 text-sm font-semibold",
             "bg-gradient-to-b from-emerald-500 to-emerald-600 text-white",
             "dark:from-emerald-400 dark:to-emerald-500 dark:text-emerald-950",
             "shadow-[0_1px_0_0_rgba(255,255,255,0.35)_inset,0_6px_16px_-6px_rgba(5,150,105,0.65)]",
@@ -239,6 +261,12 @@ export function UserMenu() {
     );
   }
 
+  const isAdmin = canAccessAdminDashboard || user?.role === "admin";
+  const isSeller = canAccessSellerDashboard;
+  const profileHref = isSeller
+    ? "/dashboard/seller/profile"
+    : "/dashboard/user/profile";
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -249,31 +277,22 @@ export function UserMenu() {
         )}
         aria-label="User menu"
       >
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={user?.id}
-            initial={{ scale: 0.85, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.85, opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            className="relative"
-          >
-            <Avatar className="h-9 w-9 overflow-hidden ring-1 ring-border">
-              <AvatarImage
-                src={user?.image ?? undefined}
-                alt={user?.name ?? "User"}
-                className="h-full w-full object-cover"
-              />
-              <AvatarFallback className="flex h-full w-full items-center justify-center bg-primary text-xs font-bold text-primary-foreground">
-                {getInitials(user?.name)}
-              </AvatarFallback>
-            </Avatar>
-            <span
-              className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-emerald-500"
-              aria-label="Online"
+        <div className="relative">
+          <Avatar className="h-9 w-9 overflow-hidden ring-1 ring-border">
+            <AvatarImage
+              src={user?.image ?? undefined}
+              alt={user?.name ?? "User"}
+              className="h-full w-full object-cover"
             />
-          </motion.div>
-        </AnimatePresence>
+            <AvatarFallback className="flex h-full w-full items-center justify-center bg-primary text-xs font-bold text-primary-foreground">
+              {getInitials(user?.name)}
+            </AvatarFallback>
+          </Avatar>
+          <span
+            className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-emerald-500"
+            aria-label="Online"
+          />
+        </div>
         <ChevronDown
           className="h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
           aria-hidden="true"
@@ -323,7 +342,7 @@ export function UserMenu() {
 
         {/* Navigation Items */}
         <DropdownMenuGroup className="space-y-0.5">
-          {canAccessAdminDashboard && (
+          {isAdmin && (
             <MenuLink
               href="/dashboard/admin"
               icon={<Crown className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
@@ -334,13 +353,11 @@ export function UserMenu() {
             </MenuLink>
           )}
 
-          {canAccessSellerDashboard && (
+          {isSeller && (
             <>
               <MenuLink
                 href="/dashboard/seller"
-                icon={
-                  <Store className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                }
+                icon={<Store className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
                 badge="Seller"
                 badgeVariant="premium"
               >
@@ -348,48 +365,58 @@ export function UserMenu() {
               </MenuLink>
               <MenuLink
                 href="/dashboard/seller/listings"
-                icon={
-                  <Package className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                }
+                icon={<Package className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
               >
                 My Listings
+              </MenuLink>
+              <MenuLink
+                href="/dashboard/seller/purchases"
+                icon={<ShoppingBag className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+              >
+                My Purchases
               </MenuLink>
             </>
           )}
 
-          {!canAccessSellerDashboard && user?.role === "seller" && (
-            <MenuLink
-              href="/dashboard/user"
-              icon={
-                <LayoutDashboard
-                  className="h-4 w-4"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-              }
-              badge="Pending"
-              badgeVariant="pending"
-            >
-              Dashboard (Seller Pending)
-            </MenuLink>
+          {!isAdmin && !isSeller && (
+            <>
+              <MenuLink
+                href="/dashboard/user"
+                icon={
+                  <LayoutDashboard
+                    className="h-4 w-4"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                }
+                badge={user?.role === "seller" ? "Pending" : undefined}
+                badgeVariant={user?.role === "seller" ? "pending" : "default"}
+              >
+                {user?.role === "seller" ? "Dashboard (Pending)" : "Dashboard"}
+              </MenuLink>
+              <MenuLink
+                href="/dashboard/user/orders"
+                icon={<Package className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+              >
+                My Orders
+              </MenuLink>
+              <MenuLink
+                href="/dashboard/user/wishlist"
+                icon={<Heart className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+              >
+                Wishlist
+              </MenuLink>
+            </>
           )}
 
-          <MenuLink
-            href="/dashboard/user/orders"
-            icon={
-              <Package className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            }
-          >
-            My Orders
-          </MenuLink>
-          <MenuLink
-            href="/dashboard/user/profile"
-            icon={
-              <Settings className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            }
-          >
-            Profile Settings
-          </MenuLink>
+          {!isAdmin && (
+            <MenuLink
+              href={profileHref}
+              icon={<Settings className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+            >
+              Profile Settings
+            </MenuLink>
+          )}
         </DropdownMenuGroup>
 
         <DropdownMenuSeparator className="my-1.5 bg-border" />
@@ -397,10 +424,12 @@ export function UserMenu() {
         {/* Logout */}
         <DropdownMenuGroup>
           <DropdownMenuItem
+            disabled={isLoggingOut}
             onClick={handleLogout}
             className={cn(
               "group rounded-xl px-2.5 py-2 text-sm text-destructive transition-colors",
-              "hover:bg-destructive/10 focus:bg-destructive/10 focus:text-destructive"
+              "hover:bg-destructive/10 focus:bg-destructive/10 focus:text-destructive",
+              isLoggingOut && "pointer-events-none opacity-60"
             )}
           >
             <motion.div
@@ -412,7 +441,9 @@ export function UserMenu() {
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive transition-colors group-hover:bg-destructive/15">
                 <LogOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </span>
-              <span className="font-medium">Logout</span>
+              <span className="font-medium">
+                {isLoggingOut ? "Signing out..." : "Logout"}
+              </span>
             </motion.div>
           </DropdownMenuItem>
         </DropdownMenuGroup>
