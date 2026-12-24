@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
     ArrowUpRight,
+    BarChart3,
     CreditCard,
     Heart,
     LayoutDashboard,
@@ -69,6 +70,7 @@ const adminNavigation: NavigationItem[] = [
     { label: "Orders", href: "/dashboard/admin/orders", icon: ShoppingBag },
     { label: "Transactions", href: "/dashboard/admin/transactions", icon: CreditCard },
     { label: "Reviews", href: "/dashboard/admin/reviews", icon: Star },
+    { label: "Analytics", href: "/dashboard/admin/analytics", icon: BarChart3 },
 ];
 
 function getInitials(name?: string | null) {
@@ -117,9 +119,11 @@ function NavigationLink({
             item.href === "/dashboard/seller"
             ? pathname === item.href
             : (pathname === item.href || pathname.startsWith(`${item.href}/`)) &&
-            !(item.href === "/dashboard/seller/listings" &&
+            !(
+                item.href === "/dashboard/seller/listings" &&
                 (pathname === "/dashboard/seller/listings/create" ||
-                    pathname.startsWith("/dashboard/seller/listings/create/")));
+                    pathname.startsWith("/dashboard/seller/listings/create/"))
+            );
 
     return (
         <Link
@@ -163,7 +167,7 @@ export default function Sidebar({ user, onNavigate }: SidebarProps) {
             : mainNavigation;
 
     return (
-        <div className="flex h-full flex-col border-r border-sidebar-border bg-sidebar px-4 py-5">
+        <div className="hidden h-full flex-col border-r border-sidebar-border bg-sidebar px-4 py-5 md:flex">
             {/* Brand */}
             <Link
                 href="/"
@@ -180,7 +184,11 @@ export default function Sidebar({ user, onNavigate }: SidebarProps) {
                     </p>
 
                     <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.17em] text-muted-foreground">
-                        {isAdmin ? "Admin Workspace" : isSeller ? "Seller Workspace" : "Buyer Workspace"}
+                        {isAdmin
+                            ? "Admin Workspace"
+                            : isSeller
+                                ? "Seller Workspace"
+                                : "Buyer Workspace"}
                     </p>
                 </div>
             </Link>

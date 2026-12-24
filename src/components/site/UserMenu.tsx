@@ -29,7 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { authClient } from "@/lib/auth-client";
@@ -39,6 +39,7 @@ interface MenuLinkProps {
   href: string;
   icon: ReactNode;
   children: ReactNode;
+  isActive?: boolean;
   badge?: string;
   badgeVariant?: "default" | "premium" | "pending";
 }
@@ -47,6 +48,7 @@ function MenuLink({
   href,
   icon,
   children,
+  isActive = false,
   badge,
   badgeVariant = "default",
 }: MenuLinkProps) {
@@ -62,7 +64,9 @@ function MenuLink({
       render={<Link href={href} />}
       className={cn(
         "group relative rounded-xl px-2.5 py-2 text-sm transition-all duration-150",
-        "text-foreground hover:bg-accent focus:bg-accent"
+        isActive
+          ? "bg-primary/10 text-primary"
+          : "text-foreground hover:bg-accent focus:bg-accent"
       )}
     >
       <motion.div
@@ -71,10 +75,22 @@ function MenuLink({
         transition={{ duration: 0.15 }}
         className="flex w-full items-center gap-3"
       >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:bg-primary/15 group-hover:text-primary">
+        <span
+          className={cn(
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
+            isActive
+              ? "bg-primary/15 text-primary"
+              : "bg-muted text-muted-foreground group-hover:bg-primary/15 group-hover:text-primary"
+          )}
+        >
           {icon}
         </span>
-        <span className="flex-1 truncate font-medium text-foreground">
+        <span
+          className={cn(
+            "flex-1 truncate font-medium",
+            isActive ? "text-primary" : "text-foreground"
+          )}
+        >
           {children}
         </span>
         {badge && (
@@ -152,8 +168,8 @@ function RoleBadge({
 
 export function UserMenu() {
   const router = useRouter();
+  const pathname = usePathname();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-
   const {
     user,
     isAuthenticated,
@@ -161,6 +177,19 @@ export function UserMenu() {
     canAccessSellerDashboard,
     canAccessAdminDashboard,
   } = useAuth();
+
+  const exactOnlyRoutes = new Set([
+    "/dashboard/user",
+    "/dashboard/seller",
+    "/dashboard/admin",
+  ]);
+
+  const isLinkActive = (href: string) => {
+    if (!pathname) return false;
+    if (pathname === href) return true;
+    if (exactOnlyRoutes.has(href)) return false;
+    return pathname.startsWith(`${href}/`);
+  };
 
   const handleLogout = async () => {
     if (isLoggingOut) return;
@@ -306,7 +335,6 @@ export function UserMenu() {
           "w-72 min-w-[288px] rounded-2xl border border-border bg-popover/95 p-2.5 text-popover-foreground shadow-xl backdrop-blur-xl"
         )}
       >
-        {/* User Profile Header */}
         <DropdownMenuGroup>
           <DropdownMenuLabel className="pointer-events-none px-2 py-2.5 font-normal">
             <div className="flex items-start gap-3">
@@ -340,12 +368,12 @@ export function UserMenu() {
 
         <DropdownMenuSeparator className="my-1.5 bg-border" />
 
-        {/* Navigation Items */}
         <DropdownMenuGroup className="space-y-0.5">
           {isAdmin && (
             <MenuLink
               href="/dashboard/admin"
               icon={<Crown className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+              isActive={isLinkActive("/dashboard/admin")}
               badge="Admin"
               badgeVariant="premium"
             >
@@ -358,6 +386,7 @@ export function UserMenu() {
               <MenuLink
                 href="/dashboard/seller"
                 icon={<Store className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+                isActive={isLinkActive("/dashboard/seller")}
                 badge="Seller"
                 badgeVariant="premium"
               >
@@ -366,12 +395,14 @@ export function UserMenu() {
               <MenuLink
                 href="/dashboard/seller/listings"
                 icon={<Package className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+                isActive={isLinkActive("/dashboard/seller/listings")}
               >
                 My Listings
               </MenuLink>
               <MenuLink
                 href="/dashboard/seller/purchases"
                 icon={<ShoppingBag className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+                isActive={isLinkActive("/dashboard/seller/purchases")}
               >
                 My Purchases
               </MenuLink>
@@ -389,6 +420,7 @@ export function UserMenu() {
                     aria-hidden="true"
                   />
                 }
+                isActive={isLinkActive("/dashboard/user")}
                 badge={user?.role === "seller" ? "Pending" : undefined}
                 badgeVariant={user?.role === "seller" ? "pending" : "default"}
               >
@@ -397,12 +429,14 @@ export function UserMenu() {
               <MenuLink
                 href="/dashboard/user/orders"
                 icon={<Package className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+                isActive={isLinkActive("/dashboard/user/orders")}
               >
                 My Orders
               </MenuLink>
               <MenuLink
                 href="/dashboard/user/wishlist"
                 icon={<Heart className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+                isActive={isLinkActive("/dashboard/user/wishlist")}
               >
                 Wishlist
               </MenuLink>
@@ -413,6 +447,7 @@ export function UserMenu() {
             <MenuLink
               href={profileHref}
               icon={<Settings className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+              isActive={isLinkActive(profileHref)}
             >
               Profile Settings
             </MenuLink>
@@ -421,7 +456,6 @@ export function UserMenu() {
 
         <DropdownMenuSeparator className="my-1.5 bg-border" />
 
-        {/* Logout */}
         <DropdownMenuGroup>
           <DropdownMenuItem
             disabled={isLoggingOut}

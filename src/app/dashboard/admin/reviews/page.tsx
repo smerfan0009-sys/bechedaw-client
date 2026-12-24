@@ -1,5 +1,5 @@
-import AdminDashboard from "@/components/dashboard/admin/AdminDashboard";
+import AdminReviews from "@/components/dashboard/admin/AdminReviews";
 
 export default function Page() {
-    return <AdminDashboard section="reviews" />;
+    return <AdminReviews />;
 }

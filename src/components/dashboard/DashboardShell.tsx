@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -11,7 +10,6 @@ import {
     MotionConfig,
     motion,
 } from "motion/react";
-import { X } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
 import { toast } from "@/lib/toast";
@@ -110,7 +108,6 @@ function DashboardContentInner({
 
     const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-
     const user: DashboardUser | null = sessionUser
         ? {
             name: sessionUser.name,
@@ -153,8 +150,9 @@ function DashboardContentInner({
 
     return (
         <MotionConfig reducedMotion="user">
-            <div className="min-h-screen pt-16 bg-background">
-                <aside className="fixed top-16 inset-y-0 left-0 z-30 lg:w-[272px] lg:block">
+            <div className="min-h-screen bg-background pt-16">
+                {/* Desktop-only Fixed Sidebar */}
+                <aside className="fixed inset-y-0 left-0 top-16 z-30 hidden lg:block lg:w-[272px]">
                     <Sidebar user={user} />
                 </aside>
 
@@ -166,7 +164,6 @@ function DashboardContentInner({
                         onLogout={handleLogout}
                         isLoggingOut={isLoggingOut}
                     />
-
 
                     <main className="mx-auto min-h-[calc(100vh-76px)] w-full max-w-[1600px] p-4 sm:p-6 lg:p-8">
                         <div className={isPending ? "hidden" : "block"}>
@@ -185,7 +182,6 @@ function DashboardContentInner({
 
                         {isPending && <DashboardLoading />}
                     </main>
-
                 </div>
             </div>
         </MotionConfig>

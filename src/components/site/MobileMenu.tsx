@@ -14,18 +14,15 @@ import {
   User,
   ChevronRight,
   ShoppingBag,
-  BarChart2,
   CreditCard,
   Heart,
   Tags,
   Info,
   Mail,
-  Sun,
-  Moon,
   Check,
   Plus,
+  Star,
 } from "lucide-react";
-import { useTheme } from "next-themes";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
@@ -34,19 +31,9 @@ import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { authClient, type AuthUser } from "@/lib/auth-client";
 import { Logo } from "./Logo";
-// SearchBar is now used directly in Navbar mobile section;
-// MobileMenu no longer imports SearchBar to avoid duplicate state
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 
 const emptySubscribe = () => () => { };
-
-function useMounted() {
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
-}
 
 function useCurrentYear() {
   return useSyncExternalStore(
@@ -124,49 +111,6 @@ function getNavIcon(href: string) {
   }
 }
 
-function ThemeToggle() {
-  const { resolvedTheme, setTheme } = useTheme();
-  const mounted = useMounted();
-
-  if (!mounted) {
-    return (
-      <div
-        className="size-10 rounded-xl border border-border bg-muted/50"
-        aria-hidden="true"
-      />
-    );
-  }
-
-  const isDark = resolvedTheme === "dark";
-
-  return (
-    <motion.button
-      type="button"
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.94 }}
-      onClick={() => setTheme(isDark ? "light" : "dark")}
-      className={cn(
-        "relative flex size-10 items-center justify-center",
-        "rounded-xl border border-border bg-card",
-        "text-muted-foreground transition-colors",
-        "hover:border-primary/40 hover:bg-primary/5 hover:text-primary",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      )}
-      aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
-      title={`Switch to ${isDark ? "light" : "dark"} mode`}
-    >
-      <motion.span
-        key={isDark ? "moon" : "sun"}
-        initial={{ opacity: 0, rotate: -35, scale: 0.7 }}
-        animate={{ opacity: 1, rotate: 0, scale: 1 }}
-        transition={{ duration: 0.2 }}
-      >
-        {isDark ? <Moon className="size-5" /> : <Sun className="size-5" />}
-      </motion.span>
-    </motion.button>
-  );
-}
-
 interface NavLinkItemProps {
   href: string;
   label: string;
@@ -240,6 +184,7 @@ function NavLinkItem({
 interface UserMenuLinkProps {
   href: string;
   icon: React.ReactNode;
+  isActive?: boolean;
   index: number;
   onClick: () => void;
   badge?: React.ReactNode;
@@ -249,6 +194,7 @@ interface UserMenuLinkProps {
 function UserMenuLink({
   href,
   icon,
+  isActive = false,
   index,
   onClick,
   badge,
@@ -259,16 +205,32 @@ function UserMenuLink({
       <Link
         href={href}
         onClick={onClick}
+        aria-current={isActive ? "page" : undefined}
         className={cn(
-          "group flex items-center gap-3 rounded-xl px-3.5 py-2.5",
-          "border border-transparent text-sm font-medium",
-          "text-foreground transition-all duration-200",
-          "hover:border-border hover:bg-muted/70",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          "group relative flex items-center gap-3 overflow-hidden rounded-xl px-3.5 py-2.5",
+          "border text-sm font-medium transition-all duration-200",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          isActive
+            ? "border-primary/20 bg-primary/10 text-primary"
+            : "border-transparent text-foreground hover:border-border hover:bg-muted/70"
         )}
       >
+        {isActive && (
+          <motion.span
+            layoutId="mobile-user-menu-active-indicator"
+            className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-primary"
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            aria-hidden="true"
+          />
+        )}
+
         <span
-          className="flex size-5 shrink-0 items-center justify-center text-muted-foreground transition-colors group-hover:text-primary"
+          className={cn(
+            "flex size-5 shrink-0 items-center justify-center transition-colors",
+            isActive
+              ? "text-primary"
+              : "text-muted-foreground group-hover:text-primary"
+          )}
           aria-hidden="true"
         >
           {icon}
@@ -279,7 +241,12 @@ function UserMenuLink({
         {badge}
 
         <ChevronRight
-          className="size-4 text-muted-foreground/60 transition-all group-hover:translate-x-0.5 group-hover:text-primary"
+          className={cn(
+            "size-4 transition-all group-hover:translate-x-0.5",
+            isActive
+              ? "text-primary"
+              : "text-muted-foreground/60 group-hover:text-primary"
+          )}
           aria-hidden="true"
         />
       </Link>
@@ -332,8 +299,25 @@ export function MobileMenu({
   canAccessAdminDashboard,
 }: MobileMenuProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const activePath = pathname || currentPath;
   const currentYear = useCurrentYear();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const exactOnlyRoutes = new Set([
+    "/",
+    "/dashboard/user",
+    "/dashboard/seller",
+    "/dashboard/admin",
+    "/dashboard/seller/listings",
+  ]);
+
+  const checkIsActive = (href: string) => {
+    if (!activePath) return false;
+    if (activePath === href) return true;
+    if (exactOnlyRoutes.has(href)) return false;
+    return activePath.startsWith(`${href}/`);
+  };
 
   const handleNavClick = () => {
     onClose();
@@ -382,13 +366,11 @@ export function MobileMenu({
           "shadow-2xl shadow-black/10"
         )}
       >
-        {/* Top accent line */}
         <div
           className="pointer-events-none sticky inset-x-0 top-0 z-20 h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent"
           aria-hidden="true"
         />
 
-        {/* Header */}
         <div className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur-xl">
           <Link
             href="/"
@@ -399,26 +381,22 @@ export function MobileMenu({
             <Logo variant="full" size="lg" />
           </Link>
 
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={onClose}
-              className={cn(
-                "flex size-10 items-center justify-center rounded-xl",
-                "border border-border bg-card text-muted-foreground",
-                "transition-colors hover:border-primary/40",
-                "hover:bg-primary/5 hover:text-primary",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              )}
-              aria-label="Close menu"
-            >
-              <X className="size-5" aria-hidden="true" />
-            </motion.button>
-          </div>
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={onClose}
+            className={cn(
+              "flex size-10 items-center justify-center rounded-xl",
+              "border border-border bg-card text-muted-foreground",
+              "transition-colors hover:border-primary/40",
+              "hover:bg-primary/5 hover:text-primary",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            )}
+            aria-label="Close menu"
+          >
+            <X className="size-5" aria-hidden="true" />
+          </motion.button>
         </div>
 
         <motion.div
@@ -427,7 +405,6 @@ export function MobileMenu({
           variants={sheetVariants}
           className="space-y-6 p-4"
         >
-          {/* Profile card */}
           {isAuthenticated && user && (
             <motion.div variants={userVariants}>
               <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5 shadow-sm">
@@ -479,153 +456,191 @@ export function MobileMenu({
             </motion.div>
           )}
 
-          {/* Loading skeleton at top while auth is pending */}
           {isAuthPending && (
             <motion.div variants={userVariants}>
               <Skeleton className="h-16 w-full rounded-2xl" />
             </motion.div>
           )}
 
-          {/* Main navigation */}
           <motion.nav variants={sectionVariants} aria-label="Main navigation">
             <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Discover
             </h3>
 
             <motion.ul variants={sheetVariants} className="space-y-1" role="list">
-              {navLinks.map((link, index) => {
-                const isActive =
-                  currentPath === link.href ||
-                  (link.href !== "/" &&
-                    currentPath?.startsWith(`${link.href}/`));
-
-                return (
-                  <NavLinkItem
-                    key={link.href}
-                    href={link.href}
-                    label={link.label}
-                    icon={getNavIcon(link.href)}
-                    isActive={Boolean(isActive)}
-                    index={index}
-                    onClick={handleNavClick}
-                  />
-                );
-              })}
+              {navLinks.map((link, index) => (
+                <NavLinkItem
+                  key={link.href}
+                  href={link.href}
+                  label={link.label}
+                  icon={getNavIcon(link.href)}
+                  isActive={checkIsActive(link.href)}
+                  index={index}
+                  onClick={handleNavClick}
+                />
+              ))}
             </motion.ul>
           </motion.nav>
 
-          {/* Authenticated user menus & sign out */}
           {isAuthenticated && user && (
             <motion.div variants={userVariants} className="space-y-5">
-              {/* Account links */}
-              <motion.nav variants={sectionVariants} aria-label="User menu">
-                <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Account
-                </h3>
+              {/* Seller & Buyer Workspace */}
+              {!isAdmin && (
+                <motion.nav variants={sectionVariants} aria-label="Workspace menu">
+                  <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Workspace
+                  </h3>
 
-                <motion.ul
-                  variants={sheetVariants}
-                  className="space-y-1"
-                  role="list"
-                >
-                  {isSeller && (
-                    <>
-                      <UserMenuLink
-                        href="/dashboard/seller"
-                        icon={<Store className="size-5" />}
-                        index={0}
-                        onClick={handleNavClick}
-                      >
-                        Seller Dashboard
-                      </UserMenuLink>
-                      <UserMenuLink
-                        href="/dashboard/seller/listings"
-                        icon={<PackageIcon className="size-5" />}
-                        index={1}
-                        onClick={handleNavClick}
-                      >
-                        My Listings
-                      </UserMenuLink>
-                      <UserMenuLink
-                        href="/dashboard/seller/listings/create"
-                        icon={<Plus className="size-5" />}
-                        index={2}
-                        onClick={handleNavClick}
-                      >
-                        Create Listing
-                      </UserMenuLink>
-                      <UserMenuLink
-                        href="/dashboard/seller/purchases"
-                        icon={<ShoppingBag className="size-5" />}
-                        index={3}
-                        onClick={handleNavClick}
-                      >
-                        My Purchases
-                      </UserMenuLink>
-                    </>
-                  )}
+                  <motion.ul
+                    variants={sheetVariants}
+                    className="space-y-1"
+                    role="list"
+                  >
+                    {isSeller && (
+                      <>
+                        <UserMenuLink
+                          href="/dashboard/seller"
+                          icon={<LayoutDashboard className="size-5" />}
+                          isActive={checkIsActive("/dashboard/seller")}
+                          index={0}
+                          onClick={handleNavClick}
+                        >
+                          Seller Overview
+                        </UserMenuLink>
+                        <UserMenuLink
+                          href="/dashboard/seller/listings"
+                          icon={<PackageIcon className="size-5" />}
+                          isActive={checkIsActive("/dashboard/seller/listings")}
+                          index={1}
+                          onClick={handleNavClick}
+                        >
+                          My Listings
+                        </UserMenuLink>
+                        <UserMenuLink
+                          href="/dashboard/seller/listings/create"
+                          icon={<Plus className="size-5" />}
+                          isActive={checkIsActive("/dashboard/seller/listings/create")}
+                          index={2}
+                          onClick={handleNavClick}
+                        >
+                          Create Listing
+                        </UserMenuLink>
+                        <UserMenuLink
+                          href="/dashboard/seller/sales"
+                          icon={<ShoppingBag className="size-5" />}
+                          isActive={checkIsActive("/dashboard/seller/sales")}
+                          index={3}
+                          onClick={handleNavClick}
+                        >
+                          My Sales
+                        </UserMenuLink>
+                        <UserMenuLink
+                          href="/dashboard/seller/purchases"
+                          icon={<ShoppingBag className="size-5" />}
+                          isActive={checkIsActive("/dashboard/seller/purchases")}
+                          index={4}
+                          onClick={handleNavClick}
+                        >
+                          My Purchases
+                        </UserMenuLink>
+                      </>
+                    )}
 
-                  {!isAdmin && !isSeller && (
-                    <>
-                      <UserMenuLink
-                        href="/dashboard/user"
-                        icon={<LayoutDashboard className="size-5" />}
-                        index={0}
-                        onClick={handleNavClick}
-                      >
-                        {user.role === "seller"
-                          ? "Dashboard (Pending)"
-                          : "Dashboard"}
-                      </UserMenuLink>
-                      <UserMenuLink
-                        href="/dashboard/user/orders"
-                        icon={<PackageIcon className="size-5" />}
-                        index={1}
-                        onClick={handleNavClick}
-                      >
-                        My Orders
-                      </UserMenuLink>
-                      <UserMenuLink
-                        href="/dashboard/user/wishlist"
-                        icon={<Heart className="size-5" />}
-                        index={2}
-                        onClick={handleNavClick}
-                      >
-                        Wishlist
-                      </UserMenuLink>
-                      <UserMenuLink
-                        href="/dashboard/user/payments"
-                        icon={<CreditCard className="size-5" />}
-                        index={3}
-                        onClick={handleNavClick}
-                      >
-                        Payment Methods
-                      </UserMenuLink>
-                      <UserMenuLink
-                        href="/dashboard/user/become-seller"
-                        icon={<Store className="size-5" />}
-                        index={4}
-                        onClick={handleNavClick}
-                      >
-                        Become a Seller
-                      </UserMenuLink>
-                    </>
-                  )}
+                    {!isSeller && (
+                      <>
+                        <UserMenuLink
+                          href="/dashboard/user"
+                          icon={<LayoutDashboard className="size-5" />}
+                          isActive={checkIsActive("/dashboard/user")}
+                          index={0}
+                          onClick={handleNavClick}
+                        >
+                          {user.role === "seller"
+                            ? "Overview (Pending)"
+                            : "Overview"}
+                        </UserMenuLink>
+                        <UserMenuLink
+                          href="/dashboard/user/orders"
+                          icon={<PackageIcon className="size-5" />}
+                          isActive={checkIsActive("/dashboard/user/orders")}
+                          index={1}
+                          onClick={handleNavClick}
+                        >
+                          My Orders
+                        </UserMenuLink>
+                        <UserMenuLink
+                          href="/dashboard/user/wishlist"
+                          icon={<Heart className="size-5" />}
+                          isActive={checkIsActive("/dashboard/user/wishlist")}
+                          index={2}
+                          onClick={handleNavClick}
+                        >
+                          Wishlist
+                        </UserMenuLink>
+                        <UserMenuLink
+                          href="/dashboard/user/reviews"
+                          icon={<Star className="size-5" />}
+                          isActive={checkIsActive("/dashboard/user/reviews")}
+                          index={3}
+                          onClick={handleNavClick}
+                        >
+                          My Reviews
+                        </UserMenuLink>
+                      </>
+                    )}
+                  </motion.ul>
+                </motion.nav>
+              )}
 
-                  {!isAdmin && (
+              {/* Account section */}
+              {!isAdmin && (
+                <motion.nav variants={sectionVariants} aria-label="Account menu">
+                  <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Account
+                  </h3>
+
+                  <motion.ul
+                    variants={sheetVariants}
+                    className="space-y-1"
+                    role="list"
+                  >
+                    {!isSeller && (
+                      <>
+                        <UserMenuLink
+                          href="/dashboard/user/payments"
+                          icon={<CreditCard className="size-5" />}
+                          isActive={checkIsActive("/dashboard/user/payments")}
+                          index={0}
+                          onClick={handleNavClick}
+                        >
+                          Payments
+                        </UserMenuLink>
+                        <UserMenuLink
+                          href="/dashboard/user/become-seller"
+                          icon={<Store className="size-5" />}
+                          isActive={checkIsActive("/dashboard/user/become-seller")}
+                          index={1}
+                          onClick={handleNavClick}
+                        >
+                          Become a Seller
+                        </UserMenuLink>
+                      </>
+                    )}
+
                     <UserMenuLink
                       href={profileHref}
                       icon={<Settings className="size-5" />}
-                      index={5}
+                      isActive={checkIsActive(profileHref)}
+                      index={2}
                       onClick={handleNavClick}
                     >
                       Profile Settings
                     </UserMenuLink>
-                  )}
-                </motion.ul>
-              </motion.nav>
+                  </motion.ul>
+                </motion.nav>
+              )}
 
-              {/* Admin links */}
+              {/* Admin links (all Sidebar admin routes synced) */}
               {isAdmin && (
                 <motion.nav variants={sectionVariants} aria-label="Admin menu">
                   <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -640,34 +655,48 @@ export function MobileMenu({
                     <UserMenuLink
                       href="/dashboard/admin"
                       icon={<LayoutDashboard className="size-5" />}
+                      isActive={checkIsActive("/dashboard/admin")}
                       index={0}
                       onClick={handleNavClick}
                     >
-                      Admin Dashboard
+                      Overview
                     </UserMenuLink>
 
                     <UserMenuLink
                       href="/dashboard/admin/users"
                       icon={<User className="size-5" />}
+                      isActive={checkIsActive("/dashboard/admin/users")}
                       index={1}
                       onClick={handleNavClick}
                     >
-                      User Management
+                      Users
                     </UserMenuLink>
 
                     <UserMenuLink
                       href="/dashboard/admin/sellers"
                       icon={<Store className="size-5" />}
+                      isActive={checkIsActive("/dashboard/admin/sellers")}
                       index={2}
                       onClick={handleNavClick}
                     >
-                      Seller Management
+                      Sellers
+                    </UserMenuLink>
+
+                    <UserMenuLink
+                      href="/dashboard/admin/listings"
+                      icon={<PackageIcon className="size-5" />}
+                      isActive={checkIsActive("/dashboard/admin/listings")}
+                      index={3}
+                      onClick={handleNavClick}
+                    >
+                      Listings
                     </UserMenuLink>
 
                     <UserMenuLink
                       href="/dashboard/admin/categories"
                       icon={<Tags className="size-5" />}
-                      index={3}
+                      isActive={checkIsActive("/dashboard/admin/categories")}
+                      index={4}
                       onClick={handleNavClick}
                     >
                       Categories
@@ -675,26 +704,37 @@ export function MobileMenu({
 
                     <UserMenuLink
                       href="/dashboard/admin/orders"
-                      icon={<PackageIcon className="size-5" />}
-                      index={4}
+                      icon={<ShoppingBag className="size-5" />}
+                      isActive={checkIsActive("/dashboard/admin/orders")}
+                      index={5}
                       onClick={handleNavClick}
                     >
                       Orders
                     </UserMenuLink>
 
                     <UserMenuLink
-                      href="/dashboard/admin/analytics"
-                      icon={<BarChart2 className="size-5" />}
-                      index={5}
+                      href="/dashboard/admin/transactions"
+                      icon={<CreditCard className="size-5" />}
+                      isActive={checkIsActive("/dashboard/admin/transactions")}
+                      index={6}
                       onClick={handleNavClick}
                     >
-                      Analytics
+                      Transactions
+                    </UserMenuLink>
+
+                    <UserMenuLink
+                      href="/dashboard/admin/reviews"
+                      icon={<Star className="size-5" />}
+                      isActive={checkIsActive("/dashboard/admin/reviews")}
+                      index={7}
+                      onClick={handleNavClick}
+                    >
+                      Reviews
                     </UserMenuLink>
                   </motion.ul>
                 </motion.nav>
               )}
 
-              {/* Sign out */}
               <motion.div variants={sectionVariants}>
                 <motion.button
                   type="button"
@@ -718,7 +758,6 @@ export function MobileMenu({
             </motion.div>
           )}
 
-          {/* Guest actions */}
           {!isAuthenticated && !isAuthPending && (
             <motion.div variants={userVariants}>
               <div className="space-y-2.5">
@@ -785,7 +824,6 @@ export function MobileMenu({
             </motion.div>
           )}
 
-          {/* Remaining loading state */}
           {isAuthPending && (
             <motion.div variants={userVariants} className="space-y-3">
               <Skeleton className="h-10 w-full rounded-xl" />
@@ -794,7 +832,6 @@ export function MobileMenu({
           )}
         </motion.div>
 
-        {/* Footer */}
         <div className="border-t border-border bg-card/70 p-4">
           <p className="text-center text-xs text-muted-foreground">
             © {currentYear} Bechedaw, Inc. All rights reserved.

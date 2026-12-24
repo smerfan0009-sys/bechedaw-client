@@ -5,14 +5,15 @@ import {
   useEffect,
   useCallback,
   useState,
+  useRef,
   type ComponentProps,
+  useSyncExternalStore,
 } from "react";
 import { motion, AnimatePresence, MotionConfig } from "motion/react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, X, Sun, Moon } from "lucide-react";
-import { useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -49,7 +50,7 @@ function ThemeToggle() {
       <Button
         variant="outline"
         size="icon"
-        className="size-10 rounded-xl border-border bg-card"
+        className="size-10 shrink-0 rounded-xl border-border bg-card"
         aria-label="Change color theme"
         disabled
       >
@@ -67,7 +68,7 @@ function ThemeToggle() {
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
       title={`Switch to ${isDark ? "light" : "dark"} mode`}
-      className="relative size-10 overflow-hidden rounded-xl border-border bg-card text-foreground transition-all duration-200 hover:border-primary/40 hover:bg-accent"
+      className="relative size-10 shrink-0 overflow-hidden rounded-xl border-border bg-card text-foreground transition-all duration-200 hover:border-primary/40 hover:bg-accent"
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
@@ -142,6 +143,16 @@ function CurrentPathNavLinks() {
 
 function MobileMenuRoute(props: MobileMenuRouteProps) {
   const pathname = usePathname();
+  const previousPathname = useRef(pathname);
+  const { onClose } = props;
+
+  useEffect(() => {
+    if (previousPathname.current !== pathname) {
+      previousPathname.current = pathname;
+      onClose();
+    }
+  }, [pathname, onClose]);
+
   return <MobileMenu {...props} currentPath={pathname} />;
 }
 
@@ -194,7 +205,7 @@ export function Navbar() {
         )}
       >
         <nav
-          className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
+          className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8"
           aria-label="Main navigation"
         >
           {/* Logo */}
@@ -214,7 +225,6 @@ export function Navbar() {
               <CurrentPathNavLinks />
             </Suspense>
 
-            {/* Search */}
             <div className="w-48 lg:w-64 xl:w-72">
               <SearchBar
                 onSearch={handleSearch}
@@ -222,7 +232,6 @@ export function Navbar() {
               />
             </div>
 
-            {/* Theme + Authentication */}
             <motion.div
               initial={{ opacity: 0, x: 15 }}
               animate={{ opacity: 1, x: 0 }}
@@ -230,25 +239,26 @@ export function Navbar() {
               className="flex items-center gap-2"
             >
               <ThemeToggle />
-              <UserMenu />
+              <Suspense fallback={null}>
+                <UserMenu />
+              </Suspense>
             </motion.div>
           </div>
 
           {/* Mobile Actions */}
-          <div className="flex items-center gap-2 md:hidden">
-            <ThemeToggle />
-
-            {/* Compact Search Bar for mobile */}
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 md:hidden">
             <SearchBar
               placeholder="Search..."
               onSearch={handleSearch}
-              className="w-48 lg:w-64"
+              className="min-w-0 flex-1"
             />
+
+            <ThemeToggle />
 
             <Button
               variant="outline"
               size="icon"
-              className="size-10 rounded-xl border-border bg-card text-foreground hover:bg-accent"
+              className="size-10 shrink-0 rounded-xl border-border bg-card text-foreground hover:bg-accent"
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
               aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={isMobileMenuOpen}
@@ -272,7 +282,7 @@ export function Navbar() {
             </Button>
           </div>
 
-          {/* Mobile Menu */}
+          {/* Mobile Drawer Menu */}
           <Suspense fallback={null}>
             <MobileMenuRoute
               isOpen={isMobileMenuOpen}
