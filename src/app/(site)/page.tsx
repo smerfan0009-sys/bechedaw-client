@@ -7,6 +7,7 @@ import FeaturedListings from "@/components/home/FeaturedListings";
 import HowItWorks from "@/components/home/HowItWorks";
 import PopularCategories from "@/components/home/PopularCategories";
 import WhyChoose from "@/components/home/WhyChoose";
+import CTA from "@/components/home/CTA";
 
 export default async function Home() {
   const { categories } = await getHeroData();
@@ -25,6 +26,7 @@ export default async function Home() {
         <HowItWorks />
         <PopularCategories />
         <WhyChoose />
+        <CTA />
 
       </main>
       <ChatWidget />
