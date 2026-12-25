@@ -1,254 +1,163 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+
 import { apiRequest } from "@/lib/api";
 import { toast } from "@/lib/toast";
 
-/** Query parameters for the assistant chat API */
-export interface AssistantQuery {
-  question: string;
-  category?: string;
-  minPrice?: number;
-  maxPrice?: number;
-  condition?: "new" | "used" | "refurbished";
-  limit?: number;
-}
+export type ListingCondition = "new" | "like-new" | "used" | "refurbished";
 
-/** Actual marketplace listing returned by the backend */
 export interface AssistantListing {
   id: string;
   title: string;
   price: number;
   sellerName?: string;
-  condition?: string;
+  condition: ListingCondition;
   imageUrl?: string;
 }
 
-/** Assistant API response */
-export interface AssistantResponse {
-  response: string;
-  suggestedListings: AssistantListing[];
-  error?: string;
+export interface AssistantQuery {
+  question: string;
+  category?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  condition?: ListingCondition;
+  limit?: number;
 }
 
-/** Conversation message */
-export interface AssistantMessage {
+interface AssistantResponse {
+  response: string;
+  suggestedListings: AssistantListing[];
+}
+
+export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
   listings?: AssistantListing[];
 }
 
-/** Debug logging helper (visible in browser console) */
-function debugLog(message: string, data?: unknown): void {
-  if (typeof window !== "undefined") {
-    console.log(`[Bechedaw Assistant] ${message}`, data);
-  }
-}
-
-/** Quick prompts */
-export const QUICK_PROMPTS = [
-  "Find products for me",
-  "Furniture under 10,000 BDT",
-  "I need a used iPhone",
-  "How do I sell on Bechedaw?",
-  "How does payment work?",
-];
-
-/**
- * Extract a readable error message.
- */
-function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return "Sorry, something went wrong. Please try again.";
-}
-
-/**
- * Validate the assistant response.
- */
-function validateAssistantResponse(
-  result: AssistantResponse,
-): AssistantResponse {
-  if (
-    !result ||
-    typeof result.response !== "string" ||
-    !Array.isArray(result.suggestedListings)
-  ) {
-    throw new Error("Invalid response received from the assistant.");
-  }
-
-  return result;
-}
-
-/**
- * Bechedaw AI Assistant Hook
- */
 export function useAssistant() {
   const [isOpen, setIsOpen] = useState(false);
-
-  const [messages, setMessages] = useState<AssistantMessage[]>([]);
-
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
-
   const [error, setError] = useState<string | null>(null);
 
-  const [suggestedListings, setSuggestedListings] = useState<
-    AssistantListing[]
-  >([]);
+  const quickPrompts = useMemo(
+    () => [
+      {
+        label: "Find products for me",
+        message: "Can you help me find products?",
+      },
+      {
+        label: "How does payment work?",
+        message: "How does payment work on Bechedaw?",
+      },
+      {
+        label: "Find affordable products",
+        message: "Find affordable products for me.",
+      },
+      {
+        label: "How do I buy something?",
+        message: "Explain how I can buy a product on Bechedaw.",
+      },
+    ],
+    [],
+  );
 
-  // Prevent multiple simultaneous requests.
-  const requestInProgress = useRef(false);
+  const sendMessage = async (
+    questionOrQuery: string | AssistantQuery,
+  ): Promise<void> => {
+    const query: AssistantQuery =
+      typeof questionOrQuery === "string"
+        ? { question: questionOrQuery }
+        : questionOrQuery;
 
-  /**
-   * Send a message to the backend AI endpoint.
-   */
-  const sendMessage = useCallback(async (content: string): Promise<void> => {
-    const question = content.trim();
+    const question = query.question.trim();
 
-    if (!question || requestInProgress.current) {
-      debugLog("sendMessage skipped: empty question or request in progress");
+    if (!question || loading) {
       return;
     }
 
-    debugLog("sendMessage called with question:", question);
-
-    requestInProgress.current = true;
-
-    setLoading(true);
-    setError(null);
-
-    debugLog("sendMessage: making API request");
-
-    // Add the user message immediately.
-    const userMessage: AssistantMessage = {
+    const userMessage: ChatMessage = {
       id: crypto.randomUUID(),
       role: "user",
       content: question,
     };
 
-    setMessages((previous) => {
-      const newMessages = [...previous, userMessage];
-      debugLog("sendMessage: added user message, total now:", newMessages.length);
-      return newMessages;
-    });
-
-    // Clear previous recommendations while searching.
-    setSuggestedListings([]);
+    setMessages((previous) => [...previous, userMessage]);
+    setLoading(true);
+    setError(null);
 
     try {
-      const query = new URLSearchParams({
-        question,
-      });
+      const params = new URLSearchParams();
 
-      /*
-       * The backend endpoint is POST /api/ai/chat.
-       * The question is sent as a query parameter.
-       * apiRequest handles the configured API base URL and authenticated session credentials.
-       */
+      params.set("question", question);
+
+      if (query.category) {
+        params.set("category", query.category);
+      }
+
+      if (query.minPrice !== undefined) {
+        params.set("minPrice", String(query.minPrice));
+      }
+
+      if (query.maxPrice !== undefined) {
+        params.set("maxPrice", String(query.maxPrice));
+      }
+
+      if (query.condition) {
+        params.set("condition", query.condition);
+      }
+
+      if (query.limit !== undefined) {
+        params.set("limit", String(query.limit));
+      }
+
+      // Intent is detected by the backend.
+      // Do not send a separate frontend intent.
+
       const result = await apiRequest<AssistantResponse>(
-        `/ai/chat?${query.toString()}`,
+        `/ai/chat?${params.toString()}`,
         {
           method: "POST",
         },
       );
 
-      debugLog("sendMessage: API response received", result);
-
-      const data = validateAssistantResponse(result);
-
-      const listings = data.suggestedListings.filter(
-        (listing) =>
-          typeof listing.id === "string" &&
-          typeof listing.title === "string" &&
-          typeof listing.price === "number",
-      );
-
-      debugLog(
-        "sendMessage: filtered listings count",
-        listings.length,
-      );
-
-      const assistantMessage: AssistantMessage = {
+      const assistantMessage: ChatMessage = {
         id: crypto.randomUUID(),
         role: "assistant",
-        content: data.response,
-        listings,
+        content: result.response,
+        listings: result.suggestedListings ?? [],
       };
 
-      setMessages((previous) => {
-        const newMessages = [...previous, assistantMessage];
-        debugLog(
-          "sendMessage: added assistant message, total now:",
-          newMessages.length,
-        );
-        return newMessages;
-      });
-
-      setSuggestedListings(listings);
-
-      debugLog(
-        `sendMessage: state updated - messages:${setMessages.length} listings:${setSuggestedListings.length}`,
-      );
+      setMessages((previous) => [...previous, assistantMessage]);
     } catch (err) {
-      const errorMessage = getErrorMessage(err);
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Unable to get an AI response. Please try again.";
 
-      setError(errorMessage);
-
-      debugLog("sendMessage: request failed:", errorMessage);
-
-      // Keep the user's message so they can retry or continue.
-      toast.error(errorMessage);
+      setError(message);
+      toast.error(message);
     } finally {
-      requestInProgress.current = false;
       setLoading(false);
-
-      debugLog("sendMessage: loading finished, requestInProgress cleared");
     }
-  }, []);
+  };
 
-  /**
-   * Handle quick prompt selection.
-   * Keep the chat open after sending.
-   */
-  const handleQuickPrompt = useCallback(
-    async (prompt: string): Promise<void> => {
-      debugLog("handleQuickPrompt:", prompt);
-      setIsOpen(true);
-      await sendMessage(prompt);
-    },
-    [sendMessage],
-  );
-
-  /**
-   * Clear conversation and recommendations.
-   */
-  const clearConversation = useCallback(() => {
-    if (requestInProgress.current) {
-      return;
-    }
-
-    setMessages([]);
-    setSuggestedListings([]);
-    setError(null);
-  }, []);
+  const handleQuickPrompt = (prompt: string) => {
+    setIsOpen(true);
+    void sendMessage(prompt);
+  };
 
   return {
     isOpen,
     setIsOpen,
     messages,
-    setMessages,
     loading,
     error,
-    suggestedListings,
-
-    quickPrompts: QUICK_PROMPTS,
-
+    quickPrompts,
     sendMessage,
     handleQuickPrompt,
-
-    clearConversation,
   };
 }

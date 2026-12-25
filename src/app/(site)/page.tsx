@@ -1,5 +1,5 @@
-import { ChatWidget } from "@/components/ai-assistant/ChatWidget";
 import CategoriesPage from "@/components/home/Categories";
+import { ChatWidget } from "@/components/ai-assistant/ChatWidget";
 
 export default function Home() {
   return (
