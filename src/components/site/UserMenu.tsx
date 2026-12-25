@@ -33,7 +33,6 @@ import { useRouter, usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { authClient } from "@/lib/auth-client";
-import { useAuth } from "@/hooks/useAuth";
 
 interface MenuLinkProps {
   href: string;
@@ -166,17 +165,36 @@ function RoleBadge({
   );
 }
 
-export function UserMenu() {
+export function UserMenu({
+  isAuthenticated,
+  isAuthPending,
+}: {
+  isAuthenticated: boolean;
+  isAuthPending: boolean;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const {
-    user,
-    isAuthenticated,
-    isPending,
-    canAccessSellerDashboard,
-    canAccessAdminDashboard,
-  } = useAuth();
+
+  // Use useAuth for session state, but respect the isAuthenticated prop
+  // for the initial render to prevent hydration mismatches.
+  const { data: session, isPending, error } = authClient.useSession();
+  const user = session?.user ?? null;
+
+  // Determine effective auth state:
+  // - If isAuthPending or isPending is true, show loading state
+  // - Otherwise, use the isAuthenticated prop (passed from Navbar) for initial render,
+  //   but fall back to actual session state after hydration
+  const effectiveIsAuthenticated =
+    isAuthPending || isPending
+      ? true
+      : isAuthenticated
+        ? true
+        : !!user;
+
+  // Compute dashboard access from user role (fallback to prop defaults)
+  const canAccessAdminDashboard = effectiveIsAuthenticated && user?.role === "admin";
+  const canAccessSellerDashboard = effectiveIsAuthenticated && user?.role === "seller";
 
   const exactOnlyRoutes = new Set([
     "/dashboard/user",
@@ -225,7 +243,7 @@ export function UserMenu() {
       .toUpperCase();
   };
 
-  if (isPending) {
+  if (isAuthPending || effectiveIsAuthenticated && status === "loading") {
     return (
       <div className="flex items-center gap-2">
         <Skeleton className="h-9 w-9 rounded-full" aria-label="Loading avatar" />
@@ -237,7 +255,7 @@ export function UserMenu() {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!effectiveIsAuthenticated) {
     return (
       <motion.div
         initial={{ opacity: 0, y: 6 }}
@@ -365,123 +383,123 @@ export function UserMenu() {
             </div>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
+      </DropdownMenuContent>
 
-        <DropdownMenuSeparator className="my-1.5 bg-border" />
+      <DropdownMenuSeparator className="my-1.5 bg-border" />
 
-        <DropdownMenuGroup className="space-y-0.5">
-          {isAdmin && (
+      <DropdownMenuGroup className="space-y-0.5">
+        {isAdmin && (
+          <MenuLink
+            href="/dashboard/admin"
+            icon={<Crown className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+            isActive={isLinkActive("/dashboard/admin")}
+            badge="Admin"
+            badgeVariant="premium"
+          >
+            Admin Dashboard
+          </MenuLink>
+        )}
+
+        {isSeller && (
+          <>
             <MenuLink
-              href="/dashboard/admin"
-              icon={<Crown className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
-              isActive={isLinkActive("/dashboard/admin")}
-              badge="Admin"
+              href="/dashboard/seller"
+              icon={<Store className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+              isActive={isLinkActive("/dashboard/seller")}
+              badge="Seller"
               badgeVariant="premium"
             >
-              Admin Dashboard
+              Seller Dashboard
             </MenuLink>
-          )}
-
-          {isSeller && (
-            <>
-              <MenuLink
-                href="/dashboard/seller"
-                icon={<Store className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
-                isActive={isLinkActive("/dashboard/seller")}
-                badge="Seller"
-                badgeVariant="premium"
-              >
-                Seller Dashboard
-              </MenuLink>
-              <MenuLink
-                href="/dashboard/seller/listings"
-                icon={<Package className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
-                isActive={isLinkActive("/dashboard/seller/listings")}
-              >
-                My Listings
-              </MenuLink>
-              <MenuLink
-                href="/dashboard/seller/purchases"
-                icon={<ShoppingBag className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
-                isActive={isLinkActive("/dashboard/seller/purchases")}
-              >
-                My Purchases
-              </MenuLink>
-            </>
-          )}
-
-          {!isAdmin && !isSeller && (
-            <>
-              <MenuLink
-                href="/dashboard/user"
-                icon={
-                  <LayoutDashboard
-                    className="h-4 w-4"
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                }
-                isActive={isLinkActive("/dashboard/user")}
-                badge={user?.role === "seller" ? "Pending" : undefined}
-                badgeVariant={user?.role === "seller" ? "pending" : "default"}
-              >
-                {user?.role === "seller" ? "Dashboard (Pending)" : "Dashboard"}
-              </MenuLink>
-              <MenuLink
-                href="/dashboard/user/orders"
-                icon={<Package className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
-                isActive={isLinkActive("/dashboard/user/orders")}
-              >
-                My Orders
-              </MenuLink>
-              <MenuLink
-                href="/dashboard/user/wishlist"
-                icon={<Heart className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
-                isActive={isLinkActive("/dashboard/user/wishlist")}
-              >
-                Wishlist
-              </MenuLink>
-            </>
-          )}
-
-          {!isAdmin && (
             <MenuLink
-              href={profileHref}
-              icon={<Settings className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
-              isActive={isLinkActive(profileHref)}
+              href="/dashboard/seller/listings"
+              icon={<Package className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+              isActive={isLinkActive("/dashboard/seller/listings")}
             >
-              Profile Settings
+              My Listings
             </MenuLink>
-          )}
-        </DropdownMenuGroup>
-
-        <DropdownMenuSeparator className="my-1.5 bg-border" />
-
-        <DropdownMenuGroup>
-          <DropdownMenuItem
-            disabled={isLoggingOut}
-            onClick={handleLogout}
-            className={cn(
-              "group rounded-xl px-2.5 py-2 text-sm text-destructive transition-colors",
-              "hover:bg-destructive/10 focus:bg-destructive/10 focus:text-destructive",
-              isLoggingOut && "pointer-events-none opacity-60"
-            )}
-          >
-            <motion.div
-              whileHover={{ x: 3 }}
-              whileTap={{ scale: 0.98 }}
-              transition={{ duration: 0.15 }}
-              className="flex w-full items-center gap-3"
+            <MenuLink
+              href="/dashboard/seller/purchases"
+              icon={<ShoppingBag className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+              isActive={isLinkActive("/dashboard/seller/purchases")}
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive transition-colors group-hover:bg-destructive/15">
-                <LogOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              </span>
-              <span className="font-medium">
-                {isLoggingOut ? "Signing out..." : "Logout"}
-              </span>
-            </motion.div>
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
+              My Purchases
+            </MenuLink>
+          </>
+        )}
+
+        {!isAdmin && !isSeller && (
+          <>
+            <MenuLink
+              href="/dashboard/user"
+              icon={
+                <LayoutDashboard
+                  className="h-4 w-4"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              }
+              isActive={isLinkActive("/dashboard/user")}
+              badge={user?.role === "seller" ? "Pending" : undefined}
+              badgeVariant={user?.role === "seller" ? "pending" : "default"}
+            >
+              {user?.role === "seller" ? "Dashboard (Pending)" : "Dashboard"}
+            </MenuLink>
+            <MenuLink
+              href="/dashboard/user/orders"
+              icon={<Package className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+              isActive={isLinkActive("/dashboard/user/orders")}
+            >
+              My Orders
+            </MenuLink>
+            <MenuLink
+              href="/dashboard/user/wishlist"
+              icon={<Heart className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+              isActive={isLinkActive("/dashboard/user/wishlist")}
+            >
+              Wishlist
+            </MenuLink>
+          </>
+        )}
+
+        {!isAdmin && (
+          <MenuLink
+            href={profileHref}
+            icon={<Settings className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+            isActive={isLinkActive(profileHref)}
+          >
+            Profile Settings
+          </MenuLink>
+        )}
+      </DropdownMenuGroup>
+
+      <DropdownMenuSeparator className="my-1.5 bg-border" />
+
+      <DropdownMenuGroup>
+        <DropdownMenuItem
+          disabled={isLoggingOut}
+          onClick={handleLogout}
+          className={cn(
+            "group rounded-xl px-2.5 py-2 text-sm text-destructive transition-colors",
+            "hover:bg-destructive/10 focus:bg-destructive/10 focus:text-destructive",
+            isLoggingOut && "pointer-events-none opacity-60"
+          )}
+        >
+          <motion.div
+            whileHover={{ x: 3 }}
+            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.15 }}
+            className="flex w-full items-center gap-3"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive transition-colors group-hover:bg-destructive/15">
+              <LogOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            </span>
+            <span className="font-medium">
+              {isLoggingOut ? "Signing out..." : "Logout"}
+            </span>
+          </motion.div>
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
     </DropdownMenu>
   );
 }
