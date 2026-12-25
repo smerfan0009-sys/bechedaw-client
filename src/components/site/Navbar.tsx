@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -70,7 +69,7 @@ function ThemeToggle() {
       <Button
         variant="outline"
         size="icon"
-        className="size-10 shrink-0 rounded-xl border-border bg-card"
+        className="size-10 shrink-0 rounded-xl border-border"
         aria-label="Change color theme"
         disabled
       >
@@ -262,10 +261,25 @@ export function Navbar() {
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [hasHydrated, setHasHydrated] = useState(false);
+
+  // Mark as hydrated after the first render when session state is stable.
+  // This ensures the initial server-rendered HTML matches the client render,
+  // preventing React hydration error #418.
+  useEffect(() => {
+    if (!isPending) {
+      setHasHydrated(true);
+    }
+  }, [isPending]);
 
   const isDesktop = useIsDesktop();
 
-  const bell = isAuthenticated ? (
+  // Use hasHydrated to ensure initial render matches between server and client.
+  // Before hydration completes, treat user as unauthenticated to match server HTML.
+  const effectiveIsAuthenticated = hasHydrated ? isAuthenticated : false;
+  const effectiveUser = hasHydrated ? user : null;
+
+  const bell = effectiveIsAuthenticated ? (
     <NotificationBell className="size-10 shrink-0 border border-border bg-card" />
   ) : null;
 
@@ -347,7 +361,10 @@ export function Navbar() {
               {isDesktop && bell}
 
               <Suspense fallback={null}>
-                <UserMenu />
+                <UserMenu
+                  isAuthenticated={effectiveIsAuthenticated}
+                  isAuthPending={isPending}
+                />
               </Suspense>
             </motion.div>
           </div>
@@ -397,9 +414,9 @@ export function Navbar() {
               isOpen={isMobileMenuOpen}
               onClose={() => setIsMobileMenuOpen(false)}
               navLinks={NAV_LINKS}
-              isAuthenticated={isAuthenticated}
+              isAuthenticated={effectiveIsAuthenticated}
               isAuthPending={isPending}
-              user={user}
+              user={effectiveUser}
               canAccessSellerDashboard={canAccessSellerDashboard}
               canAccessAdminDashboard={canAccessAdminDashboard}
             />
