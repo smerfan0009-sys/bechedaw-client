@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -33,6 +34,19 @@ const NAV_LINKS = [
 ] as const;
 
 const DESKTOP_QUERY = "(min-width: 768px)";
+const HASH_CHANGE_EVENT = "bechedaw:hashchange";
+
+function subscribeNoop() {
+  return () => { };
+}
+
+function useHasHydrated() {
+  return useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  );
+}
 
 function subscribeDesktop(onChange: () => void) {
   const media = window.matchMedia(DESKTOP_QUERY);
@@ -50,6 +64,30 @@ function useIsDesktop() {
   );
 }
 
+function subscribeHash(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  window.addEventListener("popstate", onChange);
+  window.addEventListener(HASH_CHANGE_EVENT, onChange);
+
+  return () => {
+    window.removeEventListener("hashchange", onChange);
+    window.removeEventListener("popstate", onChange);
+    window.removeEventListener(HASH_CHANGE_EVENT, onChange);
+  };
+}
+
+function getHashSnapshot() {
+  return window.location.hash;
+}
+
+function getServerHashSnapshot() {
+  return "";
+}
+
+function notifyHashChange() {
+  window.dispatchEvent(new Event(HASH_CHANGE_EVENT));
+}
+
 type MobileMenuRouteProps = Omit<
   ComponentProps<typeof MobileMenu>,
   "currentPath"
@@ -58,11 +96,7 @@ type MobileMenuRouteProps = Omit<
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
 
-  const mounted = useSyncExternalStore(
-    () => () => { },
-    () => true,
-    () => false
-  );
+  const mounted = useHasHydrated();
 
   if (!mounted) {
     return (
@@ -110,42 +144,26 @@ function ThemeToggle() {
 }
 
 function NavLinkList({ currentPath }: { currentPath: string | null }) {
-  const [currentHash, setCurrentHash] = useState("");
-
-  // Synchronize the URL hash with React state.
-  useEffect(() => {
-    const updateHash = () => {
-      setCurrentHash(window.location.hash);
-    };
-
-    updateHash();
-
-    window.addEventListener("hashchange", updateHash);
-    window.addEventListener("popstate", updateHash);
-
-    return () => {
-      window.removeEventListener("hashchange", updateHash);
-      window.removeEventListener("popstate", updateHash);
-    };
-  }, []);
+  const currentHash = useSyncExternalStore(
+    subscribeHash,
+    getHashSnapshot,
+    getServerHashSnapshot
+  );
 
   const handleLinkClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
     href: string
   ) => {
-    // Handle Categories navigation on the homepage.
     if (href === "/#categories" && currentPath === "/") {
       const target = document.getElementById("categories");
 
       if (target) {
         e.preventDefault();
 
-        // Update the URL and React state together.
         if (window.location.hash !== "#categories") {
           window.history.pushState(null, "", "/#categories");
+          notifyHashChange();
         }
-
-        setCurrentHash("#categories");
 
         target.scrollIntoView({
           behavior: "smooth",
@@ -154,7 +172,6 @@ function NavLinkList({ currentPath }: { currentPath: string | null }) {
       }
     }
 
-    // Handle Home navigation from the Categories section.
     if (
       href === "/" &&
       currentPath === "/" &&
@@ -163,7 +180,7 @@ function NavLinkList({ currentPath }: { currentPath: string | null }) {
       e.preventDefault();
 
       window.history.pushState(null, "", "/");
-      setCurrentHash("");
+      notifyHashChange();
 
       window.scrollTo({
         top: 0,
@@ -175,8 +192,6 @@ function NavLinkList({ currentPath }: { currentPath: string | null }) {
   return (
     <div className="flex items-center gap-1">
       {NAV_LINKS.map((link, index) => {
-        // Home is active only when there is no Categories hash.
-        // Categories is active only when its hash is present.
         const isActive =
           link.href === "/"
             ? currentPath === "/" && currentHash !== "#categories"
@@ -259,25 +274,27 @@ export function Navbar() {
     canAccessAdminDashboard,
   } = useAuth();
 
+  const hasHydrated = useHasHydrated();
+
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [hasHydrated, setHasHydrated] = useState(false);
-
-  // Mark as hydrated after the first render when session state is stable.
-  // This ensures the initial server-rendered HTML matches the client render,
-  // preventing React hydration error #418.
-  useEffect(() => {
-    if (!isPending) {
-      setHasHydrated(true);
-    }
-  }, [isPending]);
 
   const isDesktop = useIsDesktop();
 
-  // Use hasHydrated to ensure initial render matches between server and client.
-  // Before hydration completes, treat user as unauthenticated to match server HTML.
-  const effectiveIsAuthenticated = hasHydrated ? isAuthenticated : false;
-  const effectiveUser = hasHydrated ? user : null;
+  // Auth state becomes available to the UI only after hydration
+  // and after BetterAuth finishes resolving the session.
+  const isAuthReady = hasHydrated && !isPending;
+
+  const effectiveIsAuthenticated =
+    isAuthReady && isAuthenticated;
+
+  const effectiveUser = isAuthReady ? user : null;
+
+  const effectiveCanAccessSellerDashboard =
+    isAuthReady && canAccessSellerDashboard;
+
+  const effectiveCanAccessAdminDashboard =
+    isAuthReady && canAccessAdminDashboard;
 
   const bell = effectiveIsAuthenticated ? (
     <NotificationBell className="size-10 shrink-0 border border-border bg-card" />
@@ -326,7 +343,6 @@ export function Navbar() {
           className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8"
           aria-label="Main navigation"
         >
-          {/* Logo */}
           <div className="shrink-0">
             <Link
               href="/"
@@ -337,7 +353,6 @@ export function Navbar() {
             </Link>
           </div>
 
-          {/* Desktop Navigation */}
           <div className="hidden items-center gap-4 md:flex lg:gap-5">
             <Suspense fallback={<NavLinkList currentPath={null} />}>
               <CurrentPathNavLinks />
@@ -363,13 +378,12 @@ export function Navbar() {
               <Suspense fallback={null}>
                 <UserMenu
                   isAuthenticated={effectiveIsAuthenticated}
-                  isAuthPending={isPending}
+                  isAuthPending={!isAuthReady}
                 />
               </Suspense>
             </motion.div>
           </div>
 
-          {/* Mobile Actions */}
           <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 md:hidden">
             <SearchBar
               placeholder="Search..."
@@ -408,17 +422,20 @@ export function Navbar() {
             </Button>
           </div>
 
-          {/* Mobile Drawer Menu */}
           <Suspense fallback={null}>
             <MobileMenuRoute
               isOpen={isMobileMenuOpen}
               onClose={() => setIsMobileMenuOpen(false)}
               navLinks={NAV_LINKS}
               isAuthenticated={effectiveIsAuthenticated}
-              isAuthPending={isPending}
+              isAuthPending={!isAuthReady}
               user={effectiveUser}
-              canAccessSellerDashboard={canAccessSellerDashboard}
-              canAccessAdminDashboard={canAccessAdminDashboard}
+              canAccessSellerDashboard={
+                effectiveCanAccessSellerDashboard
+              }
+              canAccessAdminDashboard={
+                effectiveCanAccessAdminDashboard
+              }
             />
           </Suspense>
         </nav>

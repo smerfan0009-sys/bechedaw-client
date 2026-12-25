@@ -2,7 +2,9 @@ import { createAuthClient } from "better-auth/react";
 import type { InferUserFromClient } from "better-auth/client";
 import { inferAdditionalFields } from "better-auth/client/plugins";
 
-const API_URL = (process.env.NEXT_PUBLIC_SERVER_URL?.trim() || "http://localhost:4000").replace(/\/+$/, "");
+const API_URL = (
+  process.env.NEXT_PUBLIC_SERVER_URL?.trim() || "http://localhost:4000"
+).replace(/\/+$/, "");
 
 function normalizeEndpoint(endpoint: string): string {
   return endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
@@ -51,7 +53,8 @@ export async function apiRequestWithMeta<T>(
   endpoint: string,
   options: RequestInit = {},
 ): Promise<ApiResponse<T>> {
-  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+  const isFormData =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
   const normalizedEndpoint = normalizeEndpoint(endpoint);
 
   let url: string;
@@ -80,16 +83,24 @@ export async function apiRequestWithMeta<T>(
   try {
     result = JSON.parse(body) as ApiResponse<T>;
   } catch {
-    const dependencyError = body.match(/Cannot delete category: \d+ active listing\(s\) depend on it/);
-    const duplicateError = body.match(/Category with slug "[a-z0-9-]+" already exists/);
+    const dependencyError = body.match(
+      /Cannot delete category: \d+ active listing\(s\) depend on it/,
+    );
+    const duplicateError = body.match(
+      /Category with slug "[a-z0-9-]+" already exists/,
+    );
     throw new ApiError(
-      dependencyError?.[0] || duplicateError?.[0] || `Server returned an invalid response (${response.status}).`,
+      dependencyError?.[0] ||
+        duplicateError?.[0] ||
+        `Server returned an invalid response (${response.status}).`,
     );
   }
 
   if (!response.ok || !result.success) {
     throw new ApiError(
-      result.error?.message || result.message || `Request failed with status ${response.status}.`,
+      result.error?.message ||
+        result.message ||
+        `Request failed with status ${response.status}.`,
       result.error?.code,
       result.error?.details,
     );
@@ -97,7 +108,10 @@ export async function apiRequestWithMeta<T>(
   return result;
 }
 
-export async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+export async function apiRequest<T>(
+  endpoint: string,
+  options: RequestInit = {},
+): Promise<T> {
   const response = await apiRequestWithMeta<T>(endpoint, options);
   return response.data;
 }
