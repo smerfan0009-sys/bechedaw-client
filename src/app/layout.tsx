@@ -42,7 +42,9 @@ export default function RootLayout({
           <Suspense fallback={null}>
             <AuthToastListener />
           </Suspense>
+
           {children}
+
           <Toaster />
         </ThemeProvider>
       </body>

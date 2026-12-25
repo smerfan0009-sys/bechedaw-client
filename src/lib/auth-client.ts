@@ -4,7 +4,7 @@ import { inferAdditionalFields } from "better-auth/client/plugins";
 
 const clientOptions = {
   baseURL: (
-    process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:4000"
+    process.env.NEXT_PUBLIC_AUTH_URL || "http://localhost:3000"
   ).replace(/\/+$/, ""),
   fetchOptions: {
     credentials: "include" as const,

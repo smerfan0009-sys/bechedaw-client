@@ -24,6 +24,14 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async rewrites() {
+    return [
+      {
+        source: "/api/auth/:path*",
+        destination: "https://bechedaw-server-eosin-tau.vercel.app/api/auth/:path*",
+      },
+    ];
+  },
 };
 
 export default nextConfig;

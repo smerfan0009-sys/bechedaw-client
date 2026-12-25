@@ -1,3 +1,5 @@
+import { cacheLife } from "next/cache";
+
 const rawApiUrl = (
   process.env.NEXT_PUBLIC_API_URL?.trim() ||
   process.env.NEXT_PUBLIC_SERVER_URL?.trim() ||
@@ -23,11 +25,18 @@ export type HeroCategory = {
   image?: string;
 };
 
-export async function getHeroData(): Promise<{ categories: HeroCategory[] }> {
+export async function getHeroData(): Promise<{
+  categories: HeroCategory[];
+}> {
+  "use cache";
+
+  cacheLife("minutes");
+
   try {
     const res = await fetch(`${API_BASE_URL}/categories`, {
-      headers: { Accept: "application/json" },
-      next: { revalidate: 60 },
+      headers: {
+        Accept: "application/json",
+      },
     });
 
     if (!res.ok) {
@@ -35,10 +44,12 @@ export async function getHeroData(): Promise<{ categories: HeroCategory[] }> {
     }
 
     const json: unknown = await res.json();
+
     const obj =
       json && typeof json === "object"
         ? (json as Record<string, unknown>)
         : undefined;
+
     const nestedData =
       obj?.data && typeof obj.data === "object"
         ? (obj.data as Record<string, unknown>)
@@ -53,16 +64,18 @@ export async function getHeroData(): Promise<{ categories: HeroCategory[] }> {
     ].find(Array.isArray) as ApiCategory[] | undefined;
 
     const categories: HeroCategory[] = (list ?? [])
-      .filter((c) => c.isActive !== false)
-      .map((c) => ({
-        id: c._id,
-        name: c.name,
-        slug: c.slug,
-        image: c.image,
+      .filter((category) => category.isActive !== false)
+      .map((category) => ({
+        id: category._id,
+        name: category.name,
+        slug: category.slug,
+        image: category.image,
       }));
 
     return { categories };
-  } catch {
+  } catch (error) {
+    console.error("Failed to fetch hero categories:", error);
+
     return { categories: [] };
   }
 }

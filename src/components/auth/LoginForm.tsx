@@ -143,7 +143,7 @@ export function LoginForm() {
         setIsGoogleLoading(true);
 
         try {
-            const callbackURL = getFrontendCallbackUrl("/?auth=google_success");
+            const callbackURL = "/";
 
             const signInRes = await authClient.signIn.social({
                 provider: "google",

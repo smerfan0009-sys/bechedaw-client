@@ -228,9 +228,7 @@ export function RegisterForm() {
 
             document.cookie = `bechedaw_signup_role=${values.role}; path=/; max-age=600; SameSite=Lax${secureAttr}`;
 
-            const callbackURL = getFrontendCallbackUrl(
-                `/?auth=google_success&role=${values.role}`
-            );
+            const callbackURL = "/";
 
             const signInRes = await authClient.signIn.social({
                 provider: "google",
