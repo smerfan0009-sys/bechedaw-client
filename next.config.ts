@@ -30,6 +30,10 @@ const nextConfig: NextConfig = {
         source: "/api/auth/:path*",
         destination: "https://bechedaw-server-eosin-tau.vercel.app/api/auth/:path*",
       },
+      {
+        source: "/api/:path*",
+        destination: "https://bechedaw-server-eosin-tau.vercel.app/api/:path*",
+      },
     ];
   },
 };
