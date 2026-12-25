@@ -30,7 +30,7 @@ type OrderStatus =
   | "cancelled"
   | "refunded";
 
-type PaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
+type PaymentStatus = "unpaid" | "pending" | "paid" | "failed" | "refunded";
 
 interface Order {
   _id: string;
@@ -73,6 +73,7 @@ const statusStyles: Record<OrderStatus, string> = {
 
 const paymentStyles: Record<PaymentStatus, string> = {
   unpaid: "text-amber-600",
+  pending: "text-amber-600",
   paid: "text-emerald-600",
   failed: "text-red-500",
   refunded: "text-muted-foreground",

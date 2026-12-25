@@ -168,8 +168,8 @@ export default function SellerOrders({ mode }: { mode: "sales" | "purchases" }) 
                     >
                       Details
                     </Link>                    {mode === "sales" && order.status === "pending" && order.paymentStatus === "paid" && <button className={button} onClick={() => open(order, "confirm")}>Confirm order</button>}
-                    {mode === "sales" && order.status === "confirmed" && <button className={button} onClick={() => open(order, "ship")}>Mark shipped</button>}
-                    {mode === "purchases" && order.status === "shipped" && <button className={button} onClick={() => open(order, "deliver")}>Mark delivered</button>}
+                    {mode === "sales" && order.status === "confirmed" && order.paymentStatus === "paid" && <button className={button} onClick={() => open(order, "ship")}>Mark shipped</button>}
+                    {mode === "purchases" && order.status === "shipped" && order.paymentStatus === "paid" && <button className={button} onClick={() => open(order, "deliver")}>Mark delivered</button>}
                     {mode === "purchases" && order.status === "delivered" && <button className={button} onClick={() => open(order, "review")}>Review</button>}
                   </div>
                 </article>)}

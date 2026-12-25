@@ -28,7 +28,7 @@ type OrderStatus =
   | "cancelled"
   | "refunded";
 
-type PaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
+type PaymentStatus = "unpaid" | "pending" | "paid" | "failed" | "refunded";
 
 interface Order {
   _id: string;

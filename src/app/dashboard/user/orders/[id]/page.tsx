@@ -38,7 +38,7 @@ type OrderStatus =
   | "cancelled"
   | "refunded";
 
-type PaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
+type PaymentStatus = "unpaid" | "pending" | "paid" | "failed" | "refunded";
 
 interface Person {
   _id?: string;
@@ -149,6 +149,7 @@ const statusStyles: Record<OrderStatus, string> = {
 
 const paymentStyles: Record<PaymentStatus, string> = {
   unpaid: "text-amber-600",
+  pending: "text-amber-600",
   paid: "text-emerald-600",
   failed: "text-red-500",
   refunded: "text-muted-foreground",
@@ -707,7 +708,7 @@ export default function Page() {
                   order.status === "shipped") && (
                     <Section title="Order actions" icon={Truck}>
                       <div className="space-y-3">
-                        {order.status === "shipped" && (
+                        {order.status === "shipped" && order.paymentStatus === "paid" && (
                           <button
                             type="button"
                             disabled={actionLoading}

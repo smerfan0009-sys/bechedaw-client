@@ -20,7 +20,7 @@ import {
 
 import { apiRequest } from "@/lib/api";
 
-type PaymentStatus = "pending" | "paid" | "failed" | "refunded";
+type PaymentStatus = "unpaid" | "pending" | "paid" | "failed" | "refunded";
 
 interface Payment {
   _id: string;
@@ -49,6 +49,7 @@ const filters: { label: string; value: Filter }[] = [
 ];
 
 const statusStyles: Record<PaymentStatus, string> = {
+  unpaid: "text-amber-600",
   paid: "border-emerald-500/20 bg-emerald-500/10 text-emerald-600",
   pending: "border-amber-500/20 bg-amber-500/10 text-amber-600",
   failed: "border-red-500/20 bg-red-500/10 text-red-500",
@@ -56,6 +57,7 @@ const statusStyles: Record<PaymentStatus, string> = {
 };
 
 const statusIcons: Record<PaymentStatus, typeof CheckCircle2> = {
+  unpaid: CheckCircle2,
   paid: CheckCircle2,
   pending: Clock3,
   failed: XCircle,
