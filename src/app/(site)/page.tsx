@@ -4,6 +4,8 @@ import { ChatWidget } from "@/components/ai-assistant/ChatWidget";
 import Hero from "@/components/home/Hero";
 import { getHeroData } from "@/lib/hero-data";
 import FeaturedListings from "@/components/home/FeaturedListings";
+import HowItWorks from "@/components/home/HowItWorks";
+import PopularCategories from "@/components/home/PopularCategories";
 
 export default async function Home() {
   const { categories } = await getHeroData();
@@ -13,15 +15,17 @@ export default async function Home() {
       <main className="flex w-full max-w-screen-2xl flex-1 flex-col gap-12 bg-white px-6 py-16 dark:bg-[#0E1713] md:px-10 md:py-24">
         <Hero categories={categories} />
 
+        <FeaturedListings />
+
         <section id="categories" className="w-full scroll-mt-24">
           <CategoriesPage />
         </section>
 
-        <section id="featured-listings" className="w-full scroll-mt-24">
-          <FeaturedListings />
-        </section>
-      </main>
+        <HowItWorks />
 
+        <PopularCategories />
+
+      </main>
       <ChatWidget />
     </div>
   );
