@@ -37,100 +37,17 @@ interface CategoryStyle {
 function getCategoryStyle(name: string): CategoryStyle {
     const value = name.toLowerCase();
 
-    if (
-        value.includes("mobile") ||
-        value.includes("electronic") ||
-        value.includes("computer")
-    ) {
-        return {
-            icon: Laptop,
-            background:
-                "from-blue-100 via-sky-50 to-white dark:from-blue-950 dark:via-slate-900 dark:to-zinc-900",
-            iconBackground: "bg-blue-100 dark:bg-blue-900/50",
-            iconColor: "text-blue-600 dark:text-blue-400",
-        };
-    }
-
-    if (value.includes("furniture") || value.includes("sofa")) {
-        return {
-            icon: Armchair,
-            background:
-                "from-orange-100 via-amber-50 to-white dark:from-orange-950 dark:via-zinc-900 dark:to-zinc-900",
-            iconBackground: "bg-orange-100 dark:bg-orange-900/50",
-            iconColor: "text-orange-600 dark:text-orange-400",
-        };
-    }
-
-    if (
-        value.includes("vehicle") ||
-        value.includes("car") ||
-        value.includes("bike")
-    ) {
-        return {
-            icon: CarFront,
-            background:
-                "from-red-100 via-rose-50 to-white dark:from-red-950 dark:via-zinc-900 dark:to-zinc-900",
-            iconBackground: "bg-red-100 dark:bg-red-900/50",
-            iconColor: "text-red-600 dark:text-red-400",
-        };
-    }
-
-    if (value.includes("book")) {
-        return {
-            icon: BookOpen,
-            background:
-                "from-violet-100 via-purple-50 to-white dark:from-violet-950 dark:via-zinc-900 dark:to-zinc-900",
-            iconBackground: "bg-violet-100 dark:bg-violet-900/50",
-            iconColor: "text-violet-600 dark:text-violet-400",
-        };
-    }
-
-    if (value.includes("fashion") || value.includes("cloth")) {
-        return {
-            icon: Shirt,
-            background:
-                "from-pink-100 via-rose-50 to-white dark:from-pink-950 dark:via-zinc-900 dark:to-zinc-900",
-            iconBackground: "bg-pink-100 dark:bg-pink-900/50",
-            iconColor: "text-pink-600 dark:text-pink-400",
-        };
-    }
-
-    if (value.includes("appliance")) {
-        return {
-            icon: Refrigerator,
-            background:
-                "from-teal-100 via-emerald-50 to-white dark:from-teal-950 dark:via-zinc-900 dark:to-zinc-900",
-            iconBackground: "bg-teal-100 dark:bg-teal-900/50",
-            iconColor: "text-teal-600 dark:text-teal-400",
-        };
-    }
-
-    if (value.includes("home") || value.includes("living")) {
-        return {
-            icon: House,
-            background:
-                "from-green-100 via-emerald-50 to-white dark:from-green-950 dark:via-zinc-900 dark:to-zinc-900",
-            iconBackground: "bg-green-100 dark:bg-green-900/50",
-            iconColor: "text-green-600 dark:text-green-400",
-        };
-    }
-
-    if (value.includes("music") || value.includes("instrument")) {
-        return {
-            icon: Guitar,
-            background:
-                "from-amber-100 via-yellow-50 to-white dark:from-amber-950 dark:via-zinc-900 dark:to-zinc-900",
-            iconBackground: "bg-amber-100 dark:bg-amber-900/50",
-            iconColor: "text-amber-600 dark:text-amber-400",
-        };
-    }
+    // Consistent primary-based background palette - all categories use
+    // varying tints of the primary color for visual unity
+    const primaryBg = "from-primary-100 via-primary-50 to-white dark:from-primary-900 dark:via-primary-800 dark:to-zinc-900";
+    const primaryIconBg = "bg-primary-100 dark:bg-primary-900/50";
+    const primaryIconColor = "text-primary-600 dark:text-primary-400";
 
     return {
         icon: Shapes,
-        background:
-            "from-emerald-100 via-teal-50 to-white dark:from-emerald-950 dark:via-zinc-900 dark:to-zinc-900",
-        iconBackground: "bg-emerald-100 dark:bg-emerald-900/50",
-        iconColor: "text-emerald-600 dark:text-emerald-400",
+        background: primaryBg,
+        iconBackground: primaryIconBg,
+        iconColor: primaryIconColor,
     };
 }
 
@@ -176,8 +93,8 @@ export default function PopularCategories() {
     return (
         <section className="relative overflow-hidden bg-[#f8faf9] py-20 transition-colors duration-300 dark:bg-zinc-950 sm:py-24 lg:py-28">
             {/* Background decorations */}
-            <div className="pointer-events-none absolute -left-40 top-10 h-96 w-96 rounded-full bg-emerald-200/20 blur-[100px] dark:bg-emerald-500/5" />
-            <div className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-teal-200/20 blur-[100px] dark:bg-teal-500/5" />
+            <div className="pointer-events-none absolute -left-40 top-10 h-96 w-96 rounded-full bg-primary/20 blur-[100px] dark:bg-primary/30" />
+            <div className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-secondary/20 blur-[100px] dark:bg-secondary/30" />
 
             <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 {/* Section heading */}
@@ -320,13 +237,13 @@ export default function PopularCategories() {
                 {/* Bottom note */}
                 <div className="mt-10 flex flex-col items-center justify-center gap-2 text-center sm:flex-row sm:gap-3">
                     <div className="flex -space-x-1">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#f8faf9] bg-emerald-100 text-emerald-700 dark:border-zinc-950 dark:bg-emerald-950 dark:text-emerald-400">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-border bg-secondary dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
                             <Smartphone className="h-3.5 w-3.5" />
                         </span>
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#f8faf9] bg-violet-100 text-violet-700 dark:border-zinc-950 dark:bg-violet-950 dark:text-violet-400">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-border bg-secondary dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
                             <BookOpen className="h-3.5 w-3.5" />
                         </span>
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#f8faf9] bg-amber-100 text-amber-700 dark:border-zinc-950 dark:bg-amber-950 dark:text-amber-400">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-border bg-secondary dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
                             <House className="h-3.5 w-3.5" />
                         </span>
                     </div>

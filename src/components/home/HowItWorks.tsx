@@ -23,9 +23,9 @@ const steps = [
         detail: "Quick & easy registration",
         tag: "GET STARTED",
         icon: UserRoundPlus,
-        iconBg: "bg-blue-50 dark:bg-blue-950/50",
-        iconColor: "text-blue-600 dark:text-blue-400",
-        glow: "group-hover:bg-blue-100 dark:group-hover:bg-blue-900/60",
+        iconBg: "bg-primary-50 dark:bg-primary-900/50",
+        iconColor: "text-primary-600 dark:text-primary-400",
+        glow: "group-hover:bg-primary-100 dark:group-hover:bg-primary-900/60",
     },
     {
         number: "02",
@@ -35,9 +35,9 @@ const steps = [
         detail: "Something for everyone",
         tag: "EXPLORE MARKETPLACE",
         icon: Search,
-        iconBg: "bg-violet-50 dark:bg-violet-950/50",
-        iconColor: "text-violet-600 dark:text-violet-400",
-        glow: "group-hover:bg-violet-100 dark:group-hover:bg-violet-900/60",
+        iconBg: "bg-primary-50 dark:bg-primary-900/50",
+        iconColor: "text-primary-600 dark:text-primary-400",
+        glow: "group-hover:bg-primary-100 dark:group-hover:bg-primary-900/60",
     },
     {
         number: "03",
@@ -47,9 +47,9 @@ const steps = [
         detail: "Payment made simple",
         tag: "SECURE TRANSACTION",
         icon: ShieldCheck,
-        iconBg: "bg-emerald-50 dark:bg-emerald-950/50",
-        iconColor: "text-emerald-600 dark:text-emerald-400",
-        glow: "group-hover:bg-emerald-100 dark:group-hover:bg-emerald-900/60",
+        iconBg: "bg-primary-50 dark:bg-primary-900/50",
+        iconColor: "text-primary-600 dark:text-primary-400",
+        glow: "group-hover:bg-primary-100 dark:group-hover:bg-primary-900/60",
     },
     {
         number: "04",
@@ -59,18 +59,18 @@ const steps = [
         detail: "Build community trust",
         tag: "YOUR EXPERIENCE MATTERS",
         icon: PackageCheck,
-        iconBg: "bg-amber-50 dark:bg-amber-950/50",
-        iconColor: "text-amber-600 dark:text-amber-400",
-        glow: "group-hover:bg-amber-100 dark:group-hover:bg-amber-900/60",
+        iconBg: "bg-primary-50 dark:bg-primary-900/50",
+        iconColor: "text-primary-600 dark:text-primary-400",
+        glow: "group-hover:bg-primary-100 dark:group-hover:bg-primary-900/60",
     },
 ];
 
 export default function HowItWorks() {
     return (
-        <section className="relative isolate overflow-hidden bg-[#f7faf8] py-20 text-zinc-900 transition-colors duration-300 dark:bg-zinc-950 dark:text-zinc-100 sm:py-24 lg:py-28">
+        <section className="relative isolate overflow-hidden bg-background py-20 text-foreground transition-colors duration-300 dark:bg-zinc-950 dark:text-zinc-100 sm:py-24 lg:py-28">
             {/* Background decorations */}
-            <div className="pointer-events-none absolute -left-40 top-20 -z-10 h-96 w-96 rounded-full bg-emerald-200/30 blur-[100px] dark:bg-emerald-900/20" />
-            <div className="pointer-events-none absolute -right-40 bottom-0 -z-10 h-96 w-96 rounded-full bg-teal-200/30 blur-[100px] dark:bg-teal-900/20" />
+            <div className="pointer-events-none absolute -left-40 top-20 -z-10 h-96 w-96 rounded-full bg-primary/20 blur-[100px] dark:bg-primary/30" />
+            <div className="pointer-events-none absolute -right-40 bottom-0 -z-10 h-96 w-96 rounded-full bg-secondary/20 blur-[100px] dark:bg-secondary/30" />
 
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 {/* Section heading */}

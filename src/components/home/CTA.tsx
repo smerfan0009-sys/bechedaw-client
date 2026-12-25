@@ -11,18 +11,18 @@ import {
 
 export default function CTA() {
     return (
-        <section className="relative overflow-hidden bg-white py-20 transition-colors duration-300 dark:bg-zinc-950 sm:py-24 lg:py-28">
+        <section className="relative overflow-hidden bg-background py-20 transition-colors duration-300 dark:bg-zinc-950 sm:py-24 lg:py-28">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div className="relative isolate overflow-hidden rounded-[32px] bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 px-6 py-14 shadow-2xl shadow-emerald-900/15 sm:rounded-[40px] sm:px-12 sm:py-16 lg:px-20 lg:py-20">
                     {/* Background decorations */}
                     <div className="pointer-events-none absolute -right-24 -top-32 h-96 w-96 rounded-full border-[50px] border-white/[0.06]" />
                     <div className="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full border-[50px] border-white/[0.06]" />
-                    <div className="pointer-events-none absolute right-1/3 top-0 h-64 w-64 rounded-full bg-teal-300/10 blur-[100px]" />
+                    <div className="pointer-events-none absolute right-1/3 top-0 h-64 w-64 rounded-full bg-primary/10 blur-[100px]" />
 
                     <div className="relative z-10 grid items-center gap-12 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16">
                         {/* Left content */}
                         <div className="max-w-2xl text-center lg:text-left">
-                            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold tracking-widest text-emerald-50 backdrop-blur-sm">
+                            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-secondary/20 bg-secondary/10 px-4 py-2 text-xs font-bold tracking-widest text-primary-50 backdrop-blur-sm">
                                 <Sparkles className="h-4 w-4" />
                                 YOUR NEXT GREAT FIND STARTS HERE
                             </div>
@@ -95,28 +95,28 @@ export default function CTA() {
                                 {/* Product-style visual tiles */}
                                 <div className="mt-7 grid grid-cols-2 gap-3">
                                     <div className="flex aspect-square flex-col justify-between rounded-2xl border border-white/15 bg-white/10 p-4">
-                                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-300/20 text-amber-200">
+                                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-100 text-primary-800">
                                             <ShoppingBag className="h-6 w-6" />
                                         </div>
                                         <div>
                                             <p className="text-sm font-bold text-white">
                                                 Discover
                                             </p>
-                                            <p className="mt-1 text-xs text-emerald-100/70">
+                                            <p className="mt-1 text-xs text-white">
                                                 Find great deals
                                             </p>
                                         </div>
                                     </div>
 
                                     <div className="flex aspect-square flex-col justify-between rounded-2xl border border-white/15 bg-white/10 p-4">
-                                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-300/20 text-sky-200">
+                                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
                                             <Store className="h-6 w-6" />
                                         </div>
                                         <div>
                                             <p className="text-sm font-bold text-white">
                                                 Sell
                                             </p>
-                                            <p className="mt-1 text-xs text-emerald-100/70">
+                                            <p className="mt-1 text-xs text-white">
                                                 Give items new life
                                             </p>
                                         </div>

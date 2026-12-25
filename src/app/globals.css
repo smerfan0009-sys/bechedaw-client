@@ -40,6 +40,7 @@
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
+
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
 
@@ -58,61 +59,47 @@
 }
 
 /* =========================================
-   LIGHT THEME - Emerald + Warm Neutral
-========================================= */
+   Unified Homepage Design System
+   ========================================= */
 
 :root {
   color-scheme: light;
 
   --background: #f8faf7;
   --foreground: #17211d;
-
-  --card: #ffffff;
-  --card-foreground: #17211d;
-
-  --popover: #ffffff;
-  --popover-foreground: #17211d;
+  --muted-background: #f0f3ef;
+  --muted-foreground: #64746a;
 
   --primary: #059669;
   --primary-foreground: #ffffff;
+  --primary-hover: #047857;
 
+  --card: #ffffff;
+  --card-foreground: #17211d;
   --secondary: #e8f5ee;
   --secondary-foreground: #064e3b;
-
-  --muted: #f0f3ef;
-  --muted-foreground: #64746a;
-
-  --accent: #e8f5ee;
-  --accent-foreground: #064e3b;
-
-  --destructive: #dc2626;
 
   --border: #e3eae3;
   --input: #dce5dd;
   --ring: #10b981;
 
-  --chart-1: #059669;
-  --chart-2: #10b981;
-  --chart-3: #064e3b;
-  --chart-4: #84cc16;
-  --chart-5: #f59e0b;
+  --destructive: #dc2626;
 
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
   --radius: 0.75rem;
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 
-  --sidebar: #ffffff;
-  --sidebar-foreground: #17211d;
-  --sidebar-primary: #064e3b;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8f5ee;
-  --sidebar-accent-foreground: #064e3b;
-  --sidebar-border: #e3eae3;
-  --sidebar-ring: #10b981;
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+  --transition-slow: 350ms ease;
 }
 
-/* =========================================
-   DARK THEME - Deep Forest
-========================================= */
-
+/* Dark theme */
 .dark {
   color-scheme: dark;
 
@@ -127,6 +114,7 @@
 
   --primary: #10b981;
   --primary-foreground: #052e22;
+  --primary-hover: #34d399;
 
   --secondary: #1b3025;
   --secondary-foreground: #d1fae5;
@@ -141,6 +129,7 @@
 
   --border: #26382d;
   --input: #304638;
+
   --ring: #34d399;
 
   --chart-1: #34d399;
@@ -161,7 +150,7 @@
 
 /* =========================================
    BASE STYLES
-========================================= */
+   ========================================= */
 
 @layer base {
   * {

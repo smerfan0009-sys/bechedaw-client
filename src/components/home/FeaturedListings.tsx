@@ -194,7 +194,7 @@ function FeaturedListingsContent() {
 
                 <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -left-32 bottom-0 -z-10 h-80 w-80 rounded-full bg-blue-500/5 blur-3xl"
+                    className="pointer-events-none absolute -left-32 bottom-0 -z-10 h-80 w-80 rounded-full bg-primary/5 blur-3xl"
                 />
 
                 <div className="container mx-auto px-4 sm:px-6 lg:px-8">

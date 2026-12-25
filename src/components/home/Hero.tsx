@@ -199,7 +199,7 @@ function CategoryShowcase3D({
         >
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-x-4 -inset-y-5 -z-10 rounded-[3rem] rounded-tr-[1.25rem] border border-primary/20 bg-gradient-to-br from-primary/12 via-card/45 to-emerald-400/12 backdrop-blur-[2px]"
+                className="pointer-events-none absolute -inset-x-4 -inset-y-5 -z-10 rounded-[3rem] rounded-tr-[1.25rem] border border-primary/20 bg-gradient-to-br from-primary/12 via-card/45 to-primary/12 backdrop-blur-[2px]"
             />
 
             <motion.div
@@ -246,9 +246,9 @@ function CategoryShowcase3D({
                             >
                                 <Link
                                     href={categoryHref(activeCat)}
-                                    className="group flex items-center gap-4 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-background/90 to-emerald-400/10 p-3.5 shadow-md transition hover:border-primary/50"
+                                    className="group flex items-center gap-4 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-background/90 to-primary/10 p-3.5 shadow-md transition hover:border-primary/50"
                                 >
-                                    <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-secondary ring-1 ring-border">
+                                    <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-secondary ring-1 ring-primary/20">
                                         {activeCat.image ? (
                                             <Image
                                                 src={activeCat.image}
@@ -282,7 +282,7 @@ function CategoryShowcase3D({
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -14 }}
                                 transition={{ duration: 0.4, ease: EASE }}
-                                className="flex items-center gap-4 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-background/90 to-emerald-400/10 p-4 shadow-md"
+                                className="flex items-center gap-4 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-background/90 to-primary/10 p-4 shadow-md"
                             >
                                 <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
                                     <HighlightIcon className="size-6" />
@@ -481,7 +481,7 @@ export default function Hero({ categories }: HeroProps) {
                     className="pointer-events-none absolute inset-0 -z-10"
                 >
                     <div className="absolute inset-x-0 top-0 bottom-10 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_80%_70%_at_55%_35%,black,transparent)]" />
-                    <div className="absolute -right-24 top-16 h-[32rem] w-[36rem] rotate-12 rounded-[5rem] bg-gradient-to-bl from-primary/15 via-emerald-400/10 to-transparent blur-2xl" />
+                    <div className="absolute -right-24 top-16 h-[32rem] w-[36rem] rotate-12 rounded-[5rem] bg-gradient-to-bl from-primary/15 via-primary/10 to-transparent blur-2xl" />
                     <motion.div style={{ y: blobY }} className="absolute inset-0">
                         <motion.div
                             animate={{ x: [0, 50, 0], scale: [1, 1.12, 1] }}
@@ -491,7 +491,7 @@ export default function Hero({ categories }: HeroProps) {
                         <motion.div
                             animate={{ x: [0, -60, 0], scale: [1, 1.18, 1] }}
                             transition={{ duration: 17, repeat: Infinity, ease: "easeInOut" }}
-                            className="absolute -right-24 top-36 size-[28rem] rounded-full bg-emerald-400/15 blur-3xl"
+                            className="absolute -right-24 top-36 size-[28rem] rounded-full bg-primary/15 blur-3xl"
                         />
                     </motion.div>
                     <motion.div

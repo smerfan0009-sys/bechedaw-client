@@ -129,15 +129,15 @@ export default function Testimonials() {
     }, [refreshKey]);
 
     return (
-        <section className="relative overflow-hidden bg-[#f8faf9] py-20 transition-colors duration-300 dark:bg-zinc-950 sm:py-24 lg:py-28">
+        <section className="relative overflow-hidden bg-background py-20 transition-colors duration-300 dark:bg-zinc-950 sm:py-24 lg:py-28">
             {/* Background decorations */}
-            <div className="pointer-events-none absolute -left-40 top-10 h-96 w-96 rounded-full bg-emerald-200/20 blur-[110px] dark:bg-emerald-500/5" />
-            <div className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-teal-200/20 blur-[110px] dark:bg-teal-500/5" />
+            <div className="pointer-events-none absolute -left-40 top-10 h-96 w-96 rounded-full bg-primary/20 blur-[110px] dark:bg-primary/30" />
+            <div className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-secondary/20 blur-[110px] dark:bg-secondary/30" />
 
             <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 {/* Section heading */}
                 <div className="mx-auto mb-14 max-w-3xl text-center sm:mb-16">
-                    <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-bold tracking-widest text-emerald-700 shadow-sm dark:border-emerald-900/60 dark:bg-zinc-900 dark:text-emerald-400">
+                    <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-secondary/20 bg-secondary/5 px-4 py-2 text-xs font-bold tracking-widest text-primary-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
                         <MessageCircle className="h-4 w-4" />
                         REAL COMMUNITY FEEDBACK
                     </div>

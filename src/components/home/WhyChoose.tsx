@@ -66,15 +66,15 @@ const benefits: Benefit[] = [
 
 export default function WhyChoose() {
     return (
-        <section className="relative overflow-hidden bg-white py-20 transition-colors duration-300 dark:bg-zinc-950 sm:py-24 lg:py-28">
+        <section className="relative overflow-hidden bg-background py-20 transition-colors duration-300 dark:bg-zinc-950 sm:py-24 lg:py-28">
             {/* Background decorations */}
-            <div className="pointer-events-none absolute -left-40 top-20 h-96 w-96 rounded-full bg-emerald-200/20 blur-[110px] dark:bg-emerald-500/5" />
-            <div className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-teal-200/20 blur-[110px] dark:bg-teal-500/5" />
+            <div className="pointer-events-none absolute -left-40 top-20 h-96 w-96 rounded-full bg-primary/20 blur-[110px] dark:bg-primary/30" />
+            <div className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-secondary/20 blur-[110px] dark:bg-secondary/30" />
 
             <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 {/* Section heading */}
                 <div className="mx-auto mb-14 max-w-3xl text-center sm:mb-16">
-                    <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold tracking-widest text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
+                    <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-secondary bg-secondary/5 px-4 py-2 text-xs font-bold tracking-widest text-primary-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
                         <ShieldCheck className="h-4 w-4" />
                         TRUSTED MARKETPLACE EXPERIENCE
                     </div>
@@ -108,11 +108,11 @@ export default function WhyChoose() {
                                     }`}
                             >
                                 {/* Hover glow */}
-                                <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-emerald-100/0 blur-3xl transition-colors duration-500 group-hover:bg-emerald-200/50 dark:group-hover:bg-emerald-500/10" />
+                                <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-primary/0 blur-3xl transition-colors duration-500 group-hover:bg-primary-100/50 dark:group-hover:bg-primary-900/10" />
 
                                 {/* Card top */}
                                 <div className="relative flex items-start justify-between">
-                                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-100 bg-emerald-50 text-emerald-600 shadow-sm transition-all duration-300 group-hover:scale-110 group-hover:rotate-[-5deg] group-hover:bg-emerald-500 group-hover:text-white dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-400 dark:group-hover:border-emerald-500 dark:group-hover:bg-emerald-500 dark:group-hover:text-white">
+                                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/20 bg-primary-50 text-primary-600 shadow-sm transition-all duration-300 group-hover:scale-110 group-hover:rotate-[-5deg] group-hover:bg-primary-100 group-hover:text-white dark:border-primary/20 dark:bg-primary-950/60 dark:text-primary-400 dark:group-hover:border-primary/20 dark:group-hover:bg-primary-100 dark:group-hover:text-white">
                                         <Icon
                                             className="h-7 w-7"
                                             strokeWidth={1.7}
@@ -137,7 +137,7 @@ export default function WhyChoose() {
 
                                 {/* Card footer */}
                                 <div className="relative mt-6 flex items-start gap-2 border-t border-zinc-200/80 pt-5 dark:border-zinc-800">
-                                    <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
+                                    <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary-100 text-primary-700 dark:bg-primary-950 dark:text-primary-400">
                                         <BadgeCheck className="h-3.5 w-3.5" />
                                     </div>
 
@@ -156,7 +156,7 @@ export default function WhyChoose() {
                 </div>
 
                 {/* Bottom trust message */}
-                <div className="mt-12 flex flex-col items-center justify-between gap-6 rounded-[28px] border border-emerald-100 bg-emerald-50/70 p-6 dark:border-emerald-900/50 dark:bg-emerald-950/20 sm:flex-row sm:p-8">
+                <div className="mt-12 flex flex-col items-center justify-between gap-6 rounded-[28px] border border-secondary/20 bg-secondary/5 p-6 dark:border-zinc-800/50 dark:bg-zinc-900/20 sm:flex-row sm:p-8">
                     <div className="flex items-center gap-4">
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/20">
                             <MessageSquareText className="h-6 w-6" />
