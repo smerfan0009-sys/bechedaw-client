@@ -7,13 +7,9 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { ArrowRight, Shapes } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { apiRequest } from "@/lib/api";
-import type { Category } from "@/hooks/useCategories";
+import { fetchPublicCategories, type CategoryItem } from "@/lib/public-categories";
 
 const font = Plus_Jakarta_Sans({ subsets: ["latin"] });
-
-// Backend theke listing count er field er naam onno hole ekhane change koro
-type CategoryItem = Category & { listingCount?: number };
 
 const gridClass =
   "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4 xl:grid-cols-8";
@@ -53,15 +49,12 @@ export default function CategorySection() {
   useEffect(() => {
     const controller = new AbortController();
 
-    apiRequest<CategoryItem[]>("/categories", { signal: controller.signal })
-      .then((data) => {
-        if (!controller.signal.aborted) setCategories(data.filter((c) => c.isActive !== false));
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setError(true);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+    fetchPublicCategories(controller.signal)
+      .then(({ categories: data, failed }) => {
+        if (controller.signal.aborted) return;
+        setCategories(data.filter((c) => c.isActive !== false));
+        setError(failed);
+        setLoading(false);
       });
 
     return () => controller.abort();

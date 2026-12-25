@@ -13,7 +13,6 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { toast } from "@/lib/toast";
 import type { Listing } from "@/hooks/useListings";
 import ConditionBadge from "./ConditionBadge";
 
@@ -42,7 +41,6 @@ export default function ListingCard({
   isSaved = false,
   onToggleWishlist,
   canWishlist,
-  canBuy,
 }: ListingCardProps) {
   const href = `/listings/${listing._id}`;
   const cover = listing.images?.[0];

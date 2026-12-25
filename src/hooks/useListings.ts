@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { apiRequest } from "@/lib/api";
+import { ApiError, apiRequestWithMeta } from "@/lib/api";
 import { toast } from "@/lib/toast";
 
 export interface Listing {
@@ -70,7 +70,6 @@ export function useListings() {
   };
   const page = Math.max(1, parseInt(read("page") || "1", 10) || 1);
 
-  // Backend query parameters. Rename here if your API uses other names.
   const apiParams = new URLSearchParams({
     page: String(page),
     limit: String(ITEMS_PER_PAGE),
@@ -94,28 +93,55 @@ export function useListings() {
   useEffect(() => {
     let active = true;
 
-    apiRequest<Listing[] | PagedResponse>(`/listings?${queryString}`)
+    apiRequestWithMeta<Listing[] | PagedResponse>(`/listings?${queryString}`)
       .then((res) => {
         if (!active) return;
-        const body: PagedResponse = Array.isArray(res) ? { data: res } : res;
+
+        const payload = res?.data;
+        const isArrayPayload = Array.isArray(payload);
+        const body: PagedResponse = isArrayPayload
+          ? { data: payload }
+          : (payload ?? {});
+
+        const listings = Array.isArray(body.data) ? body.data : [];
+        const total = res?.meta?.total ?? body.total ?? listings.length;
+        const totalPages = Math.max(
+          1,
+          res?.meta?.pages ?? body.pages ?? body.totalPages ?? 1,
+        );
+
         setResult({
           key: requestKey,
-          listings: body.data ?? [],
-          total: body.total ?? body.data?.length ?? 0,
-          totalPages: Math.max(1, body.pages ?? body.totalPages ?? 1),
+          listings,
+          total,
+          totalPages,
           error: null,
         });
       })
       .catch((err) => {
         if (!active) return;
+
+        const isUnauthorized =
+          err instanceof ApiError &&
+          (err.code === "UNAUTHORIZED" || /401/.test(err.message));
+
+        const message = isUnauthorized
+          ? "Listings require sign-in on the server."
+          : err instanceof Error
+            ? err.message
+            : "Failed to load listings";
+
         setResult({
           key: requestKey,
           listings: [],
           total: 0,
           totalPages: 1,
-          error: err instanceof Error ? err.message : "Failed to load listings",
+          error: message,
         });
-        toast.error("Failed to load listings. Please try again.");
+
+        if (!isUnauthorized) {
+          toast.error("Failed to load listings. Please try again.");
+        }
       });
 
     return () => {
