@@ -1,3 +1,4 @@
+import { ChatWidget } from "@/components/ai-assistant/ChatWidget";
 import CategoriesPage from "@/components/home/Categories";
 
 export default function Home() {
@@ -18,6 +19,7 @@ export default function Home() {
           <CategoriesPage />
         </div>
       </main>
+      <ChatWidget />
     </div>
   );
 }
