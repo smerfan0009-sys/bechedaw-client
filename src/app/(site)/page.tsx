@@ -6,6 +6,7 @@ import { getHeroData } from "@/lib/hero-data";
 import FeaturedListings from "@/components/home/FeaturedListings";
 import HowItWorks from "@/components/home/HowItWorks";
 import PopularCategories from "@/components/home/PopularCategories";
+import WhyChoose from "@/components/home/WhyChoose";
 
 export default async function Home() {
   const { categories } = await getHeroData();
@@ -22,8 +23,8 @@ export default async function Home() {
         </section>
 
         <HowItWorks />
-
         <PopularCategories />
+        <WhyChoose />
 
       </main>
       <ChatWidget />
