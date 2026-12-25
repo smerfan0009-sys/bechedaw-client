@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
+import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/lib/toast";
 
 export interface UseWishlistResult {
@@ -35,40 +36,38 @@ export function useWishlist(): UseWishlistResult {
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { isAuthenticated, isPending, user } = useAuth();
 
-  const fetchWishlistIds = useCallback(async () => {
-    const result = await apiRequest<WishlistResponse>("/me/wishlist");
-    return extractWishlistIds(result);
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadWishlist() {
-      try {
-        setLoading(true);
-        const ids = await fetchWishlistIds();
-        if (!active) return;
-
-        setWishlistIds(ids);
-        setError(null);
-      } catch (err) {
-        if (!active) return;
-        const message =
-          err instanceof Error ? err.message : "Failed to load wishlist";
-        setError(message);
-        toast.error("Failed to load wishlist. Please try again.");
-      } finally {
-        if (active) setLoading(false);
-      }
+  const fetchWishlistIds = useCallback(async (): Promise<string[]> => {
+    // Only fetch wishlist if user is authenticated and not pending
+    if (!isAuthenticated || isPending) {
+      setWishlistIds([]);
+      setError(null);
+      return [];
     }
 
-    loadWishlist();
+    const result = await apiRequest<WishlistResponse>("/me/wishlist");
+    return extractWishlistIds(result);
+  }, [isAuthenticated, isPending]);
 
-    return () => {
-      active = false;
-    };
-  }, [fetchWishlistIds]);
+  useEffect(() => {
+    // Don't fetch wishlist while session is pending
+    if (isPending) {
+      setLoading(true);
+      // Wait for session to resolve, then fetch
+      const checkAuth = setInterval(() => {
+        if (!isPending) {
+          clearInterval(checkAuth);
+          fetchWishlistIds().then((ids) => setWishlistIds(ids));
+        }
+      }, 100);
+
+      return () => clearInterval(checkAuth);
+    }
+
+    // Fetch immediately if already authenticated
+    fetchWishlistIds().then((ids) => setWishlistIds(ids));
+  }, [isPending, fetchWishlistIds]);
 
   const isInWishlist = useCallback(
     (listingId: string): boolean => wishlistIds.includes(listingId),
@@ -77,6 +76,12 @@ export function useWishlist(): UseWishlistResult {
 
   const toggleWishlist = useCallback(
     async (listingId: string) => {
+      // If user is not authenticated, don't allow wishlist operations
+      if (!isAuthenticated || isPending) {
+        toast.error("You must be logged in to manage your wishlist.");
+        return;
+      }
+
       const currentlySaved = wishlistIds.includes(listingId);
 
       setWishlistIds((prev) =>
@@ -122,7 +127,7 @@ export function useWishlist(): UseWishlistResult {
         setLoading(false);
       }
     },
-    [fetchWishlistIds, wishlistIds],
+    [isAuthenticated, isPending, wishlistIds, fetchWishlistIds],
   );
 
   return { isInWishlist, toggleWishlist, loading, error };
