@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -22,7 +23,6 @@ import { SearchBar } from "./SearchBar";
 import { MobileMenu } from "./MobileMenu";
 import { UserMenu } from "./UserMenu";
 import { useAuth } from "@/hooks/useAuth";
-// Adjust this path to match your project.
 import { NotificationBell } from "@/components/site/NotificationBell";
 
 const NAV_LINKS = [
@@ -37,11 +37,12 @@ const DESKTOP_QUERY = "(min-width: 768px)";
 
 function subscribeDesktop(onChange: () => void) {
   const media = window.matchMedia(DESKTOP_QUERY);
+
   media.addEventListener("change", onChange);
+
   return () => media.removeEventListener("change", onChange);
 }
 
-// Lets us mount only one bell, so the API isn't called twice.
 function useIsDesktop() {
   return useSyncExternalStore(
     subscribeDesktop,
@@ -110,27 +111,80 @@ function ThemeToggle() {
 }
 
 function NavLinkList({ currentPath }: { currentPath: string | null }) {
+  const [currentHash, setCurrentHash] = useState("");
+
+  // Synchronize the URL hash with React state.
+  useEffect(() => {
+    const updateHash = () => {
+      setCurrentHash(window.location.hash);
+    };
+
+    updateHash();
+
+    window.addEventListener("hashchange", updateHash);
+    window.addEventListener("popstate", updateHash);
+
+    return () => {
+      window.removeEventListener("hashchange", updateHash);
+      window.removeEventListener("popstate", updateHash);
+    };
+  }, []);
+
   const handleLinkClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
     href: string
   ) => {
+    // Handle Categories navigation on the homepage.
     if (href === "/#categories" && currentPath === "/") {
       const target = document.getElementById("categories");
+
       if (target) {
         e.preventDefault();
-        target.scrollIntoView({ behavior: "smooth" });
-        window.history.pushState(null, "", "/#categories");
+
+        // Update the URL and React state together.
+        if (window.location.hash !== "#categories") {
+          window.history.pushState(null, "", "/#categories");
+        }
+
+        setCurrentHash("#categories");
+
+        target.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
       }
+    }
+
+    // Handle Home navigation from the Categories section.
+    if (
+      href === "/" &&
+      currentPath === "/" &&
+      currentHash === "#categories"
+    ) {
+      e.preventDefault();
+
+      window.history.pushState(null, "", "/");
+      setCurrentHash("");
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
     }
   };
 
   return (
     <div className="flex items-center gap-1">
       {NAV_LINKS.map((link, index) => {
+        // Home is active only when there is no Categories hash.
+        // Categories is active only when its hash is present.
         const isActive =
-          !link.href.includes("#") &&
-          (currentPath === link.href ||
-            (link.href !== "/" && currentPath?.startsWith(`${link.href}/`)));
+          link.href === "/"
+            ? currentPath === "/" && currentHash !== "#categories"
+            : link.href === "/#categories"
+              ? currentPath === "/" && currentHash === "#categories"
+              : currentPath === link.href ||
+              currentPath?.startsWith(`${link.href}/`);
 
         return (
           <motion.div
@@ -159,7 +213,10 @@ function NavLinkList({ currentPath }: { currentPath: string | null }) {
               {isActive && (
                 <motion.div
                   layoutId="navbar-active-indicator"
-                  transition={{ duration: 0.25, ease: "easeOut" }}
+                  transition={{
+                    duration: 0.25,
+                    ease: "easeOut",
+                  }}
                   className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-primary"
                 />
               )}
@@ -173,6 +230,7 @@ function NavLinkList({ currentPath }: { currentPath: string | null }) {
 
 function CurrentPathNavLinks() {
   const pathname = usePathname();
+
   return <NavLinkList currentPath={pathname} />;
 }
 
@@ -204,6 +262,7 @@ export function Navbar() {
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   const isDesktop = useIsDesktop();
 
   const bell = isAuthenticated ? (
@@ -215,7 +274,10 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+
     return () => {
       window.removeEventListener("scroll", handleScroll);
     };
@@ -224,7 +286,9 @@ export function Navbar() {
   const handleSearch = useCallback(
     (query: string) => {
       if (query.trim()) {
-        router.push(`/listings?query=${encodeURIComponent(query.trim())}`);
+        router.push(
+          `/listings?query=${encodeURIComponent(query.trim())}`
+        );
       }
     },
     [router]
@@ -279,7 +343,9 @@ export function Navbar() {
               className="flex items-center gap-2"
             >
               <ThemeToggle />
+
               {isDesktop && bell}
+
               <Suspense fallback={null}>
                 <UserMenu />
               </Suspense>
@@ -295,6 +361,7 @@ export function Navbar() {
             />
 
             <ThemeToggle />
+
             {!isDesktop && bell}
 
             <Button

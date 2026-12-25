@@ -17,6 +17,7 @@ const clientOptions = {
         isBanned: { type: "boolean", input: false },
         phone: { type: "string", input: true, required: false },
         address: { type: "string", input: true, required: false },
+        image: { type: "string", input: false, required: false },
       },
     }),
   ],
