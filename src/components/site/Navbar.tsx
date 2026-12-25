@@ -22,6 +22,8 @@ import { SearchBar } from "./SearchBar";
 import { MobileMenu } from "./MobileMenu";
 import { UserMenu } from "./UserMenu";
 import { useAuth } from "@/hooks/useAuth";
+// Adjust this path to match your project.
+import { NotificationBell } from "@/components/site/NotificationBell";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
@@ -30,6 +32,23 @@ const NAV_LINKS = [
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ] as const;
+
+const DESKTOP_QUERY = "(min-width: 768px)";
+
+function subscribeDesktop(onChange: () => void) {
+  const media = window.matchMedia(DESKTOP_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+// Lets us mount only one bell, so the API isn't called twice.
+function useIsDesktop() {
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => false
+  );
+}
 
 type MobileMenuRouteProps = Omit<
   ComponentProps<typeof MobileMenu>,
@@ -89,6 +108,7 @@ function ThemeToggle() {
     </Button>
   );
 }
+
 function NavLinkList({ currentPath }: { currentPath: string | null }) {
   const handleLinkClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -151,7 +171,6 @@ function NavLinkList({ currentPath }: { currentPath: string | null }) {
   );
 }
 
-
 function CurrentPathNavLinks() {
   const pathname = usePathname();
   return <NavLinkList currentPath={pathname} />;
@@ -185,6 +204,11 @@ export function Navbar() {
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const isDesktop = useIsDesktop();
+
+  const bell = isAuthenticated ? (
+    <NotificationBell className="size-10 shrink-0 border border-border bg-card" />
+  ) : null;
 
   const handleScroll = useCallback(() => {
     setIsScrolled(window.scrollY > 10);
@@ -255,6 +279,7 @@ export function Navbar() {
               className="flex items-center gap-2"
             >
               <ThemeToggle />
+              {isDesktop && bell}
               <Suspense fallback={null}>
                 <UserMenu />
               </Suspense>
@@ -270,6 +295,7 @@ export function Navbar() {
             />
 
             <ThemeToggle />
+            {!isDesktop && bell}
 
             <Button
               variant="outline"

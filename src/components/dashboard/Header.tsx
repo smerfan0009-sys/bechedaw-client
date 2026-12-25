@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { DashboardUser } from "./Sidebar";
 
-import { NotificationBell } from "@/components/dashboard/NotificationBell";
+import { NotificationBell } from "@/components/site/NotificationBell";
 
 type HeaderProps = {
     user: DashboardUser | null;
@@ -71,11 +71,6 @@ export default function Header({ user,    title, }: HeaderProps) {
                                 </span>
                             )}                        </h1>
                     </div>
-                </div>
-
-                {/* Header Actions */}
-                <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                    <NotificationBell />
                 </div>
             </div>
         </header>
