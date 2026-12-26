@@ -121,7 +121,6 @@ function splitText(text: string): string[] {
     );
   }
 
-  // Fallback for browsers without Intl.Segmenter.
   return Array.from(text);
 }
 
@@ -151,7 +150,6 @@ function TypingText({
       return;
     }
 
-    // Long answers type faster to avoid unnecessarily long waits.
     const step = Math.max(1, Math.ceil(total / 130));
 
     const timer = window.setTimeout(() => {
@@ -771,19 +769,58 @@ export const ChatWidget = () => {
     });
   }, []);
 
-  // Drag area keeps the launcher inside the visible screen.
+  // Drag boundary.
   const dragAreaRef = useRef<HTMLDivElement>(null);
 
-  // Motion values remain alive when the chat opens and closes.
+  // Launcher element reference.
+  const launcherRef = useRef<HTMLButtonElement>(null);
+
+  // Motion values.
   const launcherX = useMotionValue(0);
   const launcherY = useMotionValue(0);
 
-  // Return the launcher to its original left position after dragging.
-  const snapLauncherToLeft = useCallback(() => {
-    animate(launcherX, 0, {
-      ...spring,
-    });
-  }, [launcherX]);
+  /**
+   * Snap launcher to the left and keep it inside the
+   * visible viewport with a safe bottom distance.
+   */
+  const snapLauncherToSafePosition = useCallback(() => {
+    const launcher = launcherRef.current;
+
+    let targetY = launcherY.get();
+
+    if (launcher) {
+      const rect = launcher.getBoundingClientRect();
+      const viewportHeight = window.innerHeight;
+
+      const isMobile = window.matchMedia(
+        "(max-width: 639px)",
+      ).matches;
+
+      // Keep the launcher away from the bottom navigation/footer.
+      const bottomSafeSpace = isMobile ? 88 : 80;
+
+      // Small top spacing.
+      const topSafeSpace = 16;
+
+      // Correct the vertical position if it is too high.
+      if (rect.top < topSafeSpace) {
+        targetY += topSafeSpace - rect.top;
+      }
+
+      // Correct the vertical position if it is too low.
+      const maximumBottom = viewportHeight - bottomSafeSpace;
+
+      if (rect.bottom > maximumBottom) {
+        targetY += maximumBottom - rect.bottom;
+      }
+    }
+
+    // Always return to the original left position.
+    animate(launcherX, 0, spring);
+
+    // Keep the launcher within the safe vertical area.
+    animate(launcherY, targetY, spring);
+  }, [launcherX, launcherY]);
 
   // Optimistically show the user's message while awaiting the hook.
   const [sending, setSending] = useState<{
@@ -835,7 +872,7 @@ export const ChatWidget = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Full-screen drag boundary for the launcher */}
+      {/* Full-screen drag boundary */}
       <div
         ref={dragAreaRef}
         aria-hidden="true"
@@ -846,18 +883,19 @@ export const ChatWidget = () => {
       <AnimatePresence>
         {!isOpen && (
           <motion.button
+            ref={launcherRef}
             key="launcher"
             type="button"
             drag
             dragConstraints={dragAreaRef}
-            dragElastic={0.06}
+            dragElastic={0.04}
             dragMomentum={false}
             style={{
               x: launcherX,
               y: launcherY,
               touchAction: "none",
             }}
-            onDragEnd={snapLauncherToLeft}
+            onDragEnd={snapLauncherToSafePosition}
             onClick={() => setIsOpen(true)}
             aria-label="Open Bechedaw Assistant. Drag to move."
             title="Drag to move the assistant"
@@ -883,7 +921,7 @@ export const ChatWidget = () => {
               scale: 1.06,
             }}
             transition={spring}
-            className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] left-4 z-[70] flex size-14 cursor-grab touch-none items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground shadow-xl shadow-primary/30 active:cursor-grabbing sm:bottom-6 sm:left-6 sm:w-auto sm:px-5"
+            className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] left-4 z-[70] flex size-14 cursor-grab touch-none items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground shadow-xl shadow-primary/30 active:cursor-grabbing sm:bottom-20 sm:left-6 sm:w-auto sm:px-5"
           >
             <span className="absolute inset-0 -z-10 rounded-full bg-primary opacity-25 motion-safe:animate-ping [animation-iteration-count:3]" />
 
