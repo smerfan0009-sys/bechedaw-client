@@ -111,7 +111,7 @@ export default function ListingCard({
               Price
             </p>
             <p className="text-xl font-extrabold tracking-tight">
-              ৳ {listing.price.toLocaleString()}
+              ৳ {listing.price.toLocaleString("en-BD")}
             </p>
           </div>
           <span className="inline-flex items-center gap-1 text-xs bg-black/55 px-2.5 py-1 rounded-full text-white/95">

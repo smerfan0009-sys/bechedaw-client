@@ -460,6 +460,7 @@ function ListingDetails({ id }: { id: string }) {
   const posted = new Date(
     listing.createdAt,
   ).toLocaleDateString("en-GB", {
+    timeZone: "Asia/Dhaka",
     day: "numeric",
     month: "short",
     year: "numeric",

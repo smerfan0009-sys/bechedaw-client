@@ -41,8 +41,6 @@ export function useWishlist(): UseWishlistResult {
   const fetchWishlistIds = useCallback(async (): Promise<string[]> => {
     // Only fetch wishlist if user is authenticated and not pending
     if (!isAuthenticated || isPending) {
-      setWishlistIds([]);
-      setError(null);
       return [];
     }
 
@@ -51,22 +49,26 @@ export function useWishlist(): UseWishlistResult {
   }, [isAuthenticated, isPending]);
 
   useEffect(() => {
-    // Don't fetch wishlist while session is pending
-    if (isPending) {
+    if (isPending) return;
+    let active = true;
+    async function loadWishlist() {
+      await Promise.resolve();
+      if (!active) return;
       setLoading(true);
-      // Wait for session to resolve, then fetch
-      const checkAuth = setInterval(() => {
-        if (!isPending) {
-          clearInterval(checkAuth);
-          fetchWishlistIds().then((ids) => setWishlistIds(ids));
+      try {
+        const ids = await fetchWishlistIds();
+        if (active) {
+          setWishlistIds(ids);
+          setError(null);
         }
-      }, 100);
-
-      return () => clearInterval(checkAuth);
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Failed to load wishlist");
+      } finally {
+        if (active) setLoading(false);
+      }
     }
-
-    // Fetch immediately if already authenticated
-    fetchWishlistIds().then((ids) => setWishlistIds(ids));
+    void loadWishlist();
+    return () => { active = false; };
   }, [isPending, fetchWishlistIds]);
 
   const isInWishlist = useCallback(
@@ -130,5 +132,5 @@ export function useWishlist(): UseWishlistResult {
     [isAuthenticated, isPending, wishlistIds, fetchWishlistIds],
   );
 
-  return { isInWishlist, toggleWishlist, loading, error };
+  return { isInWishlist, toggleWishlist, loading: isPending || loading, error };
 }
