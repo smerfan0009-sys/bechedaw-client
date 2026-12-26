@@ -2,17 +2,18 @@
 
 import {
   Suspense,
-  useEffect,
   useCallback,
   useState,
-  useRef,
-  type ComponentProps,
   useSyncExternalStore,
+  type ComponentProps,
+  type MouseEvent,
 } from "react";
-import { motion, AnimatePresence, MotionConfig } from "motion/react";
+
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+
 import {
   Menu,
   X,
@@ -27,11 +28,12 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
+
 import { Logo } from "./Logo";
 import { SearchBar } from "./SearchBar";
 import { MobileMenu } from "./MobileMenu";
 import { UserMenu } from "./UserMenu";
-import { useAuth } from "@/hooks/useAuth";
 import { NotificationBell } from "@/components/site/NotificationBell";
 
 const NAV_LINKS = [
@@ -77,15 +79,20 @@ function subscribeNoop() {
   return () => { };
 }
 
+/**
+ * Returns false during SSR and the first hydration render.
+ * Returns true after hydration completes.
+ */
 function useHasHydrated() {
   return useSyncExternalStore(
     subscribeNoop,
     () => true,
-    () => false
+    () => false,
   );
 }
 
 /* Desktop viewport subscription */
+
 function subscribeDesktop(onChange: () => void) {
   const media = window.matchMedia(DESKTOP_QUERY);
 
@@ -108,11 +115,12 @@ function useIsDesktop() {
   return useSyncExternalStore(
     subscribeDesktop,
     getDesktopSnapshot,
-    getDesktopServerSnapshot
+    getDesktopServerSnapshot,
   );
 }
 
-/* Scroll subscription - avoids setState inside an effect */
+/* Scroll subscription */
+
 function subscribeScroll(onChange: () => void) {
   window.addEventListener("scroll", onChange, {
     passive: true,
@@ -135,11 +143,12 @@ function useIsScrolled() {
   return useSyncExternalStore(
     subscribeScroll,
     getScrollSnapshot,
-    getScrollServerSnapshot
+    getScrollServerSnapshot,
   );
 }
 
 /* URL hash subscription */
+
 function subscribeHash(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
   window.addEventListener("popstate", onChange);
@@ -169,10 +178,13 @@ type MobileMenuRouteProps = Omit<
   "currentPath"
 >;
 
+/* Theme toggle */
+
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useHasHydrated();
 
+  // Keep the server and initial client markup identical.
   if (!mounted) {
     return (
       <Button
@@ -182,7 +194,7 @@ function ThemeToggle() {
         aria-label="Change color theme"
         disabled
       >
-        <Sun className="size-4" />
+        <Sun className="size-4" aria-hidden="true" />
       </Button>
     );
   }
@@ -208,9 +220,15 @@ function ThemeToggle() {
           className="absolute inset-0 flex items-center justify-center"
         >
           {isDark ? (
-            <Moon className="size-[18px] text-emerald-400" />
+            <Moon
+              className="size-[18px] text-emerald-400"
+              aria-hidden="true"
+            />
           ) : (
-            <Sun className="size-[18px] text-amber-500" />
+            <Sun
+              className="size-[18px] text-amber-500"
+              aria-hidden="true"
+            />
           )}
         </motion.span>
       </AnimatePresence>
@@ -219,6 +237,7 @@ function ThemeToggle() {
 }
 
 /* Desktop navigation links */
+
 function NavLinkList({
   currentPath,
 }: {
@@ -227,18 +246,18 @@ function NavLinkList({
   const currentHash = useSyncExternalStore(
     subscribeHash,
     getHashSnapshot,
-    getServerHashSnapshot
+    getServerHashSnapshot,
   );
 
   const handleLinkClick = (
-    e: React.MouseEvent<HTMLAnchorElement>,
-    href: string
+    event: MouseEvent<HTMLAnchorElement>,
+    href: string,
   ) => {
     if (href === "/#categories" && currentPath === "/") {
       const target = document.getElementById("categories");
 
       if (target) {
-        e.preventDefault();
+        event.preventDefault();
 
         if (window.location.hash !== "#categories") {
           window.history.pushState(null, "", "/#categories");
@@ -257,7 +276,7 @@ function NavLinkList({
       currentPath === "/" &&
       currentHash === "#categories"
     ) {
-      e.preventDefault();
+      event.preventDefault();
 
       window.history.pushState(null, "", "/");
       notifyHashChange();
@@ -278,7 +297,7 @@ function NavLinkList({
             : link.href === "/#categories"
               ? currentPath === "/" && currentHash === "#categories"
               : currentPath === link.href ||
-              currentPath?.startsWith(`${link.href}/`);
+              Boolean(currentPath?.startsWith(`${link.href}/`));
 
         return (
           <motion.div
@@ -293,12 +312,12 @@ function NavLinkList({
           >
             <Link
               href={link.href}
-              onClick={(e) => handleLinkClick(e, link.href)}
+              onClick={(event) => handleLinkClick(event, link.href)}
               className={cn(
                 "relative rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-200",
                 isActive
                   ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                  : "text-muted-foreground hover:bg-primary/5 hover:text-primary",
               )}
               aria-current={isActive ? "page" : undefined}
             >
@@ -329,24 +348,25 @@ function CurrentPathNavLinks() {
 }
 
 /* Fixed mobile bottom navigation */
+
 function MobileBottomNavigation() {
   const pathname = usePathname();
 
   const currentHash = useSyncExternalStore(
     subscribeHash,
     getHashSnapshot,
-    getServerHashSnapshot
+    getServerHashSnapshot,
   );
 
   const handleLinkClick = (
-    e: React.MouseEvent<HTMLAnchorElement>,
-    href: string
+    event: MouseEvent<HTMLAnchorElement>,
+    href: string,
   ) => {
     if (href === "/#categories" && pathname === "/") {
       const target = document.getElementById("categories");
 
       if (target) {
-        e.preventDefault();
+        event.preventDefault();
 
         if (window.location.hash !== "#categories") {
           window.history.pushState(null, "", "/#categories");
@@ -365,7 +385,7 @@ function MobileBottomNavigation() {
       pathname === "/" &&
       currentHash === "#categories"
     ) {
-      e.preventDefault();
+      event.preventDefault();
 
       window.history.pushState(null, "", "/");
       notifyHashChange();
@@ -385,14 +405,14 @@ function MobileBottomNavigation() {
         duration: 0.35,
         ease: "easeOut",
       }}
-      aria-label="Mobile navigation"
+      aria-label="Mobile bottom navigation"
       data-mobile-bottom-nav
       className={cn(
         "fixed inset-x-0 bottom-0 z-40 md:hidden",
         "border-t border-border/70",
         "bg-background/90 backdrop-blur-2xl",
         "supports-[backdrop-filter]:bg-background/75",
-        "shadow-[0_-8px_30px_-18px_rgba(0,0,0,0.25)]"
+        "shadow-[0_-8px_30px_-18px_rgba(0,0,0,0.25)]",
       )}
       style={{
         paddingBottom: "env(safe-area-inset-bottom)",
@@ -408,13 +428,13 @@ function MobileBottomNavigation() {
               : link.href === "/#categories"
                 ? pathname === "/" && currentHash === "#categories"
                 : pathname === link.href ||
-                pathname?.startsWith(`${link.href}/`);
+                Boolean(pathname?.startsWith(`${link.href}/`));
 
           return (
             <Link
               key={link.href}
               href={link.href}
-              onClick={(e) => handleLinkClick(e, link.href)}
+              onClick={(event) => handleLinkClick(event, link.href)}
               aria-current={isActive ? "page" : undefined}
               className={cn(
                 "relative flex min-w-0 flex-col items-center justify-center",
@@ -423,7 +443,7 @@ function MobileBottomNavigation() {
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
                 isActive
                   ? "text-primary"
-                  : "text-muted-foreground hover:text-primary"
+                  : "text-muted-foreground hover:text-primary",
               )}
             >
               {isActive && (
@@ -434,13 +454,14 @@ function MobileBottomNavigation() {
                     duration: 0.25,
                     ease: "easeOut",
                   }}
+                  aria-hidden="true"
                 />
               )}
 
               <Icon
                 className={cn(
                   "size-[19px] shrink-0 transition-transform duration-200",
-                  isActive && "scale-110"
+                  isActive && "scale-110",
                 )}
                 strokeWidth={isActive ? 2.4 : 1.8}
                 aria-hidden="true"
@@ -449,7 +470,7 @@ function MobileBottomNavigation() {
               <span
                 className={cn(
                   "max-w-full truncate text-[10px] leading-none",
-                  isActive ? "font-semibold" : "font-medium"
+                  isActive ? "font-semibold" : "font-medium",
                 )}
               >
                 {link.label}
@@ -462,21 +483,15 @@ function MobileBottomNavigation() {
   );
 }
 
-/* Mobile menu route handling */
+/* Mobile menu route */
+
 function MobileMenuRoute(props: MobileMenuRouteProps) {
   const pathname = usePathname();
-  const previousPathname = useRef(pathname);
-  const { onClose } = props;
-
-  useEffect(() => {
-    if (previousPathname.current !== pathname) {
-      previousPathname.current = pathname;
-      onClose();
-    }
-  }, [pathname, onClose]);
 
   return <MobileMenu {...props} currentPath={pathname} />;
 }
+
+/* Main navbar */
 
 export function Navbar() {
   const router = useRouter();
@@ -519,11 +534,11 @@ export function Navbar() {
 
       if (trimmedQuery) {
         router.push(
-          `/listings?query=${encodeURIComponent(trimmedQuery)}`
+          `/listings?query=${encodeURIComponent(trimmedQuery)}`,
         );
       }
     },
-    [router]
+    [router],
   );
 
   const closeMobileMenu = useCallback(() => {
@@ -532,17 +547,20 @@ export function Navbar() {
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Top Navbar */}
+      {/* Top navbar */}
       <motion.header
         initial={{ y: -60, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
+        transition={{
+          duration: 0.4,
+          ease: "easeOut",
+        }}
         className={cn(
           "fixed inset-x-0 top-0 z-50 h-16 border-b transition-all duration-300",
           "bg-background/95 backdrop-blur-xl",
           isScrolled
             ? "border-border/80 shadow-md shadow-black/[0.03] dark:shadow-black/20"
-            : "border-border/60"
+            : "border-border/60",
         )}
       >
         <nav
@@ -560,11 +578,9 @@ export function Navbar() {
             </Link>
           </div>
 
-          {/* Desktop Navigation */}
+          {/* Desktop navigation */}
           <div className="hidden items-center gap-4 md:flex lg:gap-5">
-            <Suspense
-              fallback={<NavLinkList currentPath={null} />}
-            >
+            <Suspense fallback={<NavLinkList currentPath={null} />}>
               <CurrentPathNavLinks />
             </Suspense>
 
@@ -578,7 +594,10 @@ export function Navbar() {
             <motion.div
               initial={{ opacity: 0, x: 15 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.2, duration: 0.3 }}
+              transition={{
+                delay: 0.2,
+                duration: 0.3,
+              }}
               className="flex items-center gap-2"
             >
               <ThemeToggle />
@@ -594,7 +613,7 @@ export function Navbar() {
             </motion.div>
           </div>
 
-          {/* Mobile Header Actions */}
+          {/* Mobile header actions */}
           <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 md:hidden">
             <SearchBar
               placeholder="Search..."
@@ -608,12 +627,13 @@ export function Navbar() {
 
             {/* Hamburger button */}
             <Button
+              id="mobile-menu-trigger"
               variant="outline"
               size="icon"
               className="size-10 shrink-0 rounded-xl border-border bg-card text-foreground hover:bg-accent"
-              onClick={() =>
-                setIsMobileMenuOpen((prev) => !prev)
-              }
+              onClick={() => {
+                setIsMobileMenuOpen((previous) => !previous);
+              }}
               aria-label={
                 isMobileMenuOpen ? "Close menu" : "Open menu"
               }
@@ -641,16 +661,16 @@ export function Navbar() {
                   transition={{ duration: 0.15 }}
                 >
                   {isMobileMenuOpen ? (
-                    <X className="size-5" />
+                    <X className="size-5" aria-hidden="true" />
                   ) : (
-                    <Menu className="size-5" />
+                    <Menu className="size-5" aria-hidden="true" />
                   )}
                 </motion.span>
               </AnimatePresence>
             </Button>
           </div>
 
-          {/* Hamburger Sheet */}
+          {/* Hamburger sheet */}
           <Suspense fallback={null}>
             <MobileMenuRoute
               isOpen={isMobileMenuOpen}
@@ -669,7 +689,7 @@ export function Navbar() {
         </nav>
       </motion.header>
 
-      {/* Fixed Mobile Bottom Navigation */}
+      {/* Fixed mobile bottom navigation */}
       <Suspense fallback={null}>
         <MobileBottomNavigation />
       </Suspense>

@@ -42,11 +42,21 @@ import { useRouter, usePathname } from "next/navigation";
 
 const emptySubscribe = () => () => { };
 
+const SERVER_YEAR = 2026;
+
+function getCurrentYearSnapshot() {
+  return new Date().getFullYear();
+}
+
+function getServerYearSnapshot() {
+  return SERVER_YEAR;
+}
+
 function useCurrentYear() {
   return useSyncExternalStore(
     emptySubscribe,
-    () => new Date().getFullYear(),
-    () => 2026
+    getCurrentYearSnapshot,
+    getServerYearSnapshot,
   );
 }
 
@@ -72,7 +82,9 @@ interface UserMenuLinkProps {
 }
 
 const sheetVariants: Variants = {
-  hidden: { opacity: 0 },
+  hidden: {
+    opacity: 0,
+  },
   visible: {
     opacity: 1,
     transition: {
@@ -83,7 +95,10 @@ const sheetVariants: Variants = {
 };
 
 const itemVariants: Variants = {
-  hidden: { opacity: 0, x: -10 },
+  hidden: {
+    opacity: 0,
+    x: -10,
+  },
   visible: {
     opacity: 1,
     x: 0,
@@ -95,7 +110,10 @@ const itemVariants: Variants = {
 };
 
 const sectionVariants: Variants = {
-  hidden: { opacity: 0, y: 8 },
+  hidden: {
+    opacity: 0,
+    y: 8,
+  },
   visible: {
     opacity: 1,
     y: 0,
@@ -107,7 +125,10 @@ const sectionVariants: Variants = {
 };
 
 const userVariants: Variants = {
-  hidden: { opacity: 0, y: 12 },
+  hidden: {
+    opacity: 0,
+    y: 12,
+  },
   visible: {
     opacity: 1,
     y: 0,
@@ -119,6 +140,7 @@ const userVariants: Variants = {
 };
 
 /* Reusable dashboard/account menu link */
+
 function UserMenuLink({
   href,
   icon,
@@ -143,7 +165,7 @@ function UserMenuLink({
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           isActive
             ? "border-primary/20 bg-primary/10 text-primary"
-            : "border-transparent text-foreground hover:border-border hover:bg-muted/70"
+            : "border-transparent text-foreground hover:border-border hover:bg-muted/70",
         )}
       >
         {isActive && (
@@ -163,7 +185,7 @@ function UserMenuLink({
             "flex size-5 shrink-0 items-center justify-center transition-colors",
             isActive
               ? "text-primary"
-              : "text-muted-foreground group-hover:text-primary"
+              : "text-muted-foreground group-hover:text-primary",
           )}
           aria-hidden="true"
         >
@@ -179,7 +201,7 @@ function UserMenuLink({
             "size-4 transition-all group-hover:translate-x-0.5",
             isActive
               ? "text-primary"
-              : "text-muted-foreground/60 group-hover:text-primary"
+              : "text-muted-foreground/60 group-hover:text-primary",
           )}
           aria-hidden="true"
         />
@@ -189,6 +211,7 @@ function UserMenuLink({
 }
 
 /* Seller status badge */
+
 function SellerStatusBadge({
   status,
 }: {
@@ -218,7 +241,7 @@ function SellerStatusBadge({
       className={cn(
         "mt-1 inline-flex items-center rounded-full border",
         "px-2 py-0.5 text-xs font-medium",
-        variants[key] || variants.none
+        variants[key] || variants.none,
       )}
     >
       {labels[key] || labels.none}
@@ -226,12 +249,14 @@ function SellerStatusBadge({
   );
 }
 
+/* Main mobile menu */
+
 export function MobileMenu({
   isOpen,
   onClose,
   currentPath,
   isAuthenticated,
-  isAuthPending,
+  isAuthPending = false,
   user,
   canAccessSellerDashboard,
   canAccessAdminDashboard,
@@ -253,11 +278,17 @@ export function MobileMenu({
   ]);
 
   const checkIsActive = (href: string) => {
-    if (!activePath) return false;
+    if (!activePath) {
+      return false;
+    }
 
-    if (activePath === href) return true;
+    if (activePath === href) {
+      return true;
+    }
 
-    if (exactOnlyRoutes.has(href)) return false;
+    if (exactOnlyRoutes.has(href)) {
+      return false;
+    }
 
     return activePath.startsWith(`${href}/`);
   };
@@ -267,15 +298,17 @@ export function MobileMenu({
   };
 
   const handleSignOut = async () => {
-    if (isLoggingOut) return;
+    if (isLoggingOut) {
+      return;
+    }
 
     setIsLoggingOut(true);
 
     try {
-      const res = await authClient.signOut();
+      const result = await authClient.signOut();
 
-      if (res?.error) {
-        toast.fromApiError(res.error, {
+      if (result?.error) {
+        toast.fromApiError(result.error, {
           fallback: "Couldn't sign you out. Please try again.",
         });
 
@@ -297,8 +330,6 @@ export function MobileMenu({
     }
   };
 
-  if (!isOpen) return null;
-
   const isAdmin =
     canAccessAdminDashboard || user?.role === "admin";
 
@@ -312,7 +343,9 @@ export function MobileMenu({
     <Sheet
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) {
+          onClose();
+        }
       }}
     >
       <SheetContent
@@ -322,7 +355,7 @@ export function MobileMenu({
           "isolate w-full overflow-y-auto p-0 sm:max-w-sm",
           "border-l border-border/70",
           "bg-background/95 text-foreground backdrop-blur-2xl",
-          "shadow-2xl shadow-black/10"
+          "shadow-2xl shadow-black/10",
         )}
       >
         {/* Top accent */}
@@ -352,7 +385,7 @@ export function MobileMenu({
               "border border-border bg-card/80 text-muted-foreground",
               "transition-colors hover:border-primary/40",
               "hover:bg-primary/5 hover:text-primary",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             )}
             aria-label="Close menu"
           >
@@ -365,7 +398,7 @@ export function MobileMenu({
 
         <motion.div
           initial="hidden"
-          animate="visible"
+          animate={isOpen ? "visible" : "hidden"}
           variants={sheetVariants}
           className="space-y-6 p-4"
         >
@@ -373,13 +406,14 @@ export function MobileMenu({
           {isAuthenticated && user && (
             <motion.div variants={userVariants}>
               <div className="flex items-center gap-3.5 rounded-2xl border border-border/70 bg-card/75 p-3.5 shadow-sm backdrop-blur-xl">
-                <motion.div
-                  whileHover={{ scale: 1.04 }}
+                {/* Decorative avatar: deliberately not focusable. */}
+                <div
                   className={cn(
                     "relative flex size-11 shrink-0 items-center justify-center",
                     "overflow-hidden rounded-xl border border-primary/15",
-                    "bg-primary/10"
+                    "bg-primary/10",
                   )}
+                  aria-hidden="true"
                 >
                   {user.image ? (
                     <Image
@@ -395,16 +429,7 @@ export function MobileMenu({
                       aria-hidden="true"
                     />
                   )}
-
-                  {user.emailVerified && (
-                    <span
-                      className="absolute bottom-0 right-0 flex size-3.5 items-center justify-center rounded-full border-2 border-card bg-emerald-500"
-                      aria-label="Verified email"
-                    >
-                      <Check className="size-2 text-white" />
-                    </span>
-                  )}
-                </motion.div>
+                </div>
 
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-foreground">
@@ -422,6 +447,16 @@ export function MobileMenu({
                     status={user.sellerStatus || "none"}
                   />
                 </div>
+
+                {user.emailVerified && (
+                  <span
+                    className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    aria-label="Verified email"
+                    title="Verified email"
+                  >
+                    <Check className="size-3" aria-hidden="true" />
+                  </span>
+                )}
               </div>
             </motion.div>
           )}
@@ -439,7 +474,7 @@ export function MobileMenu({
               variants={userVariants}
               className="space-y-5"
             >
-              {/* Seller and Buyer Workspace */}
+              {/* Seller and buyer workspace */}
               {!isAdmin && (
                 <motion.nav
                   variants={sectionVariants}
@@ -462,7 +497,7 @@ export function MobileMenu({
                             <LayoutDashboard className="size-5" />
                           }
                           isActive={checkIsActive(
-                            "/dashboard/seller"
+                            "/dashboard/seller",
                           )}
                           index={0}
                           onClick={handleNavClick}
@@ -474,7 +509,7 @@ export function MobileMenu({
                           href="/dashboard/seller/listings"
                           icon={<PackageIcon className="size-5" />}
                           isActive={checkIsActive(
-                            "/dashboard/seller/listings"
+                            "/dashboard/seller/listings",
                           )}
                           index={1}
                           onClick={handleNavClick}
@@ -486,7 +521,7 @@ export function MobileMenu({
                           href="/dashboard/seller/listings/create"
                           icon={<Plus className="size-5" />}
                           isActive={checkIsActive(
-                            "/dashboard/seller/listings/create"
+                            "/dashboard/seller/listings/create",
                           )}
                           index={2}
                           onClick={handleNavClick}
@@ -498,7 +533,7 @@ export function MobileMenu({
                           href="/dashboard/seller/sales"
                           icon={<ShoppingBag className="size-5" />}
                           isActive={checkIsActive(
-                            "/dashboard/seller/sales"
+                            "/dashboard/seller/sales",
                           )}
                           index={3}
                           onClick={handleNavClick}
@@ -510,7 +545,7 @@ export function MobileMenu({
                           href="/dashboard/seller/purchases"
                           icon={<ShoppingBag className="size-5" />}
                           isActive={checkIsActive(
-                            "/dashboard/seller/purchases"
+                            "/dashboard/seller/purchases",
                           )}
                           index={4}
                           onClick={handleNavClick}
@@ -526,7 +561,7 @@ export function MobileMenu({
                             <LayoutDashboard className="size-5" />
                           }
                           isActive={checkIsActive(
-                            "/dashboard/user"
+                            "/dashboard/user",
                           )}
                           index={0}
                           onClick={handleNavClick}
@@ -540,7 +575,7 @@ export function MobileMenu({
                           href="/dashboard/user/orders"
                           icon={<PackageIcon className="size-5" />}
                           isActive={checkIsActive(
-                            "/dashboard/user/orders"
+                            "/dashboard/user/orders",
                           )}
                           index={1}
                           onClick={handleNavClick}
@@ -552,7 +587,7 @@ export function MobileMenu({
                           href="/dashboard/user/wishlist"
                           icon={<Heart className="size-5" />}
                           isActive={checkIsActive(
-                            "/dashboard/user/wishlist"
+                            "/dashboard/user/wishlist",
                           )}
                           index={2}
                           onClick={handleNavClick}
@@ -564,7 +599,7 @@ export function MobileMenu({
                           href="/dashboard/user/reviews"
                           icon={<Star className="size-5" />}
                           isActive={checkIsActive(
-                            "/dashboard/user/reviews"
+                            "/dashboard/user/reviews",
                           )}
                           index={3}
                           onClick={handleNavClick}
@@ -598,7 +633,7 @@ export function MobileMenu({
                           href="/dashboard/user/payments"
                           icon={<CreditCard className="size-5" />}
                           isActive={checkIsActive(
-                            "/dashboard/user/payments"
+                            "/dashboard/user/payments",
                           )}
                           index={0}
                           onClick={handleNavClick}
@@ -610,7 +645,7 @@ export function MobileMenu({
                           href="/dashboard/user/become-seller"
                           icon={<Store className="size-5" />}
                           isActive={checkIsActive(
-                            "/dashboard/user/become-seller"
+                            "/dashboard/user/become-seller",
                           )}
                           index={1}
                           onClick={handleNavClick}
@@ -662,7 +697,7 @@ export function MobileMenu({
                       href="/dashboard/admin/users"
                       icon={<User className="size-5" />}
                       isActive={checkIsActive(
-                        "/dashboard/admin/users"
+                        "/dashboard/admin/users",
                       )}
                       index={1}
                       onClick={handleNavClick}
@@ -674,7 +709,7 @@ export function MobileMenu({
                       href="/dashboard/admin/sellers"
                       icon={<Store className="size-5" />}
                       isActive={checkIsActive(
-                        "/dashboard/admin/sellers"
+                        "/dashboard/admin/sellers",
                       )}
                       index={2}
                       onClick={handleNavClick}
@@ -686,7 +721,7 @@ export function MobileMenu({
                       href="/dashboard/admin/listings"
                       icon={<PackageIcon className="size-5" />}
                       isActive={checkIsActive(
-                        "/dashboard/admin/listings"
+                        "/dashboard/admin/listings",
                       )}
                       index={3}
                       onClick={handleNavClick}
@@ -698,7 +733,7 @@ export function MobileMenu({
                       href="/dashboard/admin/categories"
                       icon={<Tags className="size-5" />}
                       isActive={checkIsActive(
-                        "/dashboard/admin/categories"
+                        "/dashboard/admin/categories",
                       )}
                       index={4}
                       onClick={handleNavClick}
@@ -710,7 +745,7 @@ export function MobileMenu({
                       href="/dashboard/admin/orders"
                       icon={<ShoppingBag className="size-5" />}
                       isActive={checkIsActive(
-                        "/dashboard/admin/orders"
+                        "/dashboard/admin/orders",
                       )}
                       index={5}
                       onClick={handleNavClick}
@@ -722,7 +757,7 @@ export function MobileMenu({
                       href="/dashboard/admin/transactions"
                       icon={<CreditCard className="size-5" />}
                       isActive={checkIsActive(
-                        "/dashboard/admin/transactions"
+                        "/dashboard/admin/transactions",
                       )}
                       index={6}
                       onClick={handleNavClick}
@@ -734,7 +769,7 @@ export function MobileMenu({
                       href="/dashboard/admin/reviews"
                       icon={<Star className="size-5" />}
                       isActive={checkIsActive(
-                        "/dashboard/admin/reviews"
+                        "/dashboard/admin/reviews",
                       )}
                       index={7}
                       onClick={handleNavClick}
@@ -759,8 +794,7 @@ export function MobileMenu({
                     "px-3.5 py-3 text-sm font-medium text-destructive",
                     "transition-colors hover:bg-destructive/10",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/40",
-                    isLoggingOut &&
-                    "pointer-events-none opacity-60"
+                    isLoggingOut && "pointer-events-none opacity-60",
                   )}
                 >
                   <LogOut
@@ -769,9 +803,7 @@ export function MobileMenu({
                   />
 
                   <span>
-                    {isLoggingOut
-                      ? "Signing out..."
-                      : "Sign out"}
+                    {isLoggingOut ? "Signing out..." : "Sign out"}
                   </span>
                 </motion.button>
               </motion.div>
@@ -796,7 +828,7 @@ export function MobileMenu({
                     "text-sm font-semibold text-primary-foreground",
                     "shadow-md shadow-primary/15 transition-all",
                     "hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/20",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   )}
                 >
                   <LogIn
@@ -820,7 +852,7 @@ export function MobileMenu({
                     "rounded-xl border border-border bg-card/80 px-4 py-3",
                     "text-sm font-semibold text-foreground",
                     "transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   )}
                 >
                   <User
@@ -880,7 +912,12 @@ export function MobileMenu({
               Privacy
             </Link>
 
-            <span className="text-muted-foreground/40">·</span>
+            <span
+              className="text-muted-foreground/40"
+              aria-hidden="true"
+            >
+              ·
+            </span>
 
             <Link
               href="/terms"
@@ -890,7 +927,12 @@ export function MobileMenu({
               Terms
             </Link>
 
-            <span className="text-muted-foreground/40">·</span>
+            <span
+              className="text-muted-foreground/40"
+              aria-hidden="true"
+            >
+              ·
+            </span>
 
             <Link
               href="/cookies"
