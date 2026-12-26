@@ -143,17 +143,17 @@
   --glass-border: rgb(189 205 184 / 0.54);
   --glass-blur: 18px;
 
-  /* Desktop navbar - transparent glass */
+  /* Desktop navbar */
 
   --navbar-glass-bg: rgb(247 246 240 / 0.5);
 
-  /* Mobile bottom navbar - more transparent glass */
+  /* Mobile bottom navbar - moderately transparent */
 
-  --mobile-nav-glass-bg: rgb(255 253 246 / 0.6);
+  --mobile-nav-glass-bg: rgb(255 253 246 / 0.48);
 
-  /* Notifications */
+  /* Notifications - nearly opaque */
 
-  --notification-bg: rgb(255 253 246 / 0.82);
+  --notification-bg: rgb(255 253 246 / 0.94);
 
   --glass-shadow:
     0 8px 32px rgb(15 23 42 / 0.045), inset 0 1px 0 rgb(255 255 255 / 0.38);
@@ -227,17 +227,17 @@
   --glass-border: rgb(64 87 67 / 0.64);
   --glass-blur: 18px;
 
-  /* Desktop navbar - transparent dark glass */
+  /* Desktop navbar */
 
   --navbar-glass-bg: rgb(19 31 24 / 0.54);
 
-  /* Mobile bottom navbar - more transparent dark glass */
+  /* Mobile bottom navbar - moderately transparent */
 
-  --mobile-nav-glass-bg: rgb(27 43 32 / 0.66);
+  --mobile-nav-glass-bg: rgb(27 43 32 / 0.54);
 
-  /* Notifications */
+  /* Notifications - nearly opaque */
 
-  --notification-bg: rgb(27 43 32 / 0.86);
+  --notification-bg: rgb(27 43 32 / 0.94);
 
   --glass-shadow:
     0 8px 32px rgb(0 0 0 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.04);
@@ -304,7 +304,6 @@
   background-color: var(--mobile-nav-glass-bg) !important;
 
   border: 1px solid var(--glass-border);
-  border-top: 1px solid var(--glass-border);
 
   backdrop-filter: blur(30px) saturate(180%);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
@@ -696,19 +695,11 @@ footer {
   }
 
   [data-mobile-bottom-nav] {
-    background-color: color-mix(
-      in srgb,
-      var(--background) 94%,
-      transparent
-    ) !important;
+    background-color: var(--background) !important;
   }
 
   header[class*="fixed"] {
-    background-color: color-mix(
-      in srgb,
-      var(--background) 90%,
-      transparent
-    ) !important;
+    background-color: var(--background) !important;
   }
 
   [data-notification-panel],
