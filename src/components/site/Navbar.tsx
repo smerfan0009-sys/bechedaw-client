@@ -3,6 +3,7 @@
 import {
   Suspense,
   useCallback,
+  useEffect,
   useState,
   useSyncExternalStore,
   type ComponentProps,
@@ -173,6 +174,29 @@ function notifyHashChange() {
   window.dispatchEvent(new Event(HASH_CHANGE_EVENT));
 }
 
+/**
+ * Next.js App Router navigation does not always trigger a native
+ * hashchange event when navigating between pages.
+ *
+ * Refreshing the hash subscription after pathname changes keeps
+ * the active navigation link synchronized with the actual URL.
+ */
+function useCurrentHash(currentPath: string | null) {
+  const currentHash = useSyncExternalStore(
+    subscribeHash,
+    getHashSnapshot,
+    getServerHashSnapshot,
+  );
+
+  useEffect(() => {
+    if (currentPath !== null) {
+      notifyHashChange();
+    }
+  }, [currentPath]);
+
+  return currentHash;
+}
+
 type MobileMenuRouteProps = Omit<
   ComponentProps<typeof MobileMenu>,
   "currentPath"
@@ -184,13 +208,13 @@ function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useHasHydrated();
 
-  // Keep the server and initial client markup identical.
+  // Keep server and initial client markup identical.
   if (!mounted) {
     return (
       <Button
         variant="outline"
         size="icon"
-        className="size-10 shrink-0 rounded-xl border-border"
+        className="size-10 shrink-0 rounded-xl border-border bg-card/80"
         aria-label="Change color theme"
         disabled
       >
@@ -208,7 +232,12 @@ function ThemeToggle() {
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
       title={`Switch to ${isDark ? "light" : "dark"} mode`}
-      className="relative size-10 shrink-0 overflow-hidden rounded-xl border-border bg-card text-foreground transition-all duration-200 hover:border-primary/40 hover:bg-accent"
+      className={cn(
+        "relative size-10 shrink-0 overflow-hidden rounded-xl",
+        "border-border/70 bg-card/80 text-foreground",
+        "transition-all duration-200",
+        "hover:border-primary/40 hover:bg-accent",
+      )}
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
@@ -236,6 +265,53 @@ function ThemeToggle() {
   );
 }
 
+/* Navigation link click handler */
+
+function handleNavigationLinkClick(
+  event: MouseEvent<HTMLAnchorElement>,
+  href: string,
+  currentPath: string | null,
+  currentHash: string,
+) {
+  // Navigate to the Categories section on the homepage.
+  if (href === "/#categories" && currentPath === "/") {
+    const target = document.getElementById("categories");
+
+    if (target) {
+      event.preventDefault();
+
+      if (window.location.hash !== "#categories") {
+        window.history.pushState(null, "", "/#categories");
+        notifyHashChange();
+      }
+
+      target.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+
+      return;
+    }
+  }
+
+  // Return to the top when Home is clicked from the Categories section.
+  if (
+    href === "/" &&
+    currentPath === "/" &&
+    currentHash === "#categories"
+  ) {
+    event.preventDefault();
+
+    window.history.pushState(null, "", "/");
+    notifyHashChange();
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  }
+}
+
 /* Desktop navigation links */
 
 function NavLinkList({
@@ -243,50 +319,7 @@ function NavLinkList({
 }: {
   currentPath: string | null;
 }) {
-  const currentHash = useSyncExternalStore(
-    subscribeHash,
-    getHashSnapshot,
-    getServerHashSnapshot,
-  );
-
-  const handleLinkClick = (
-    event: MouseEvent<HTMLAnchorElement>,
-    href: string,
-  ) => {
-    if (href === "/#categories" && currentPath === "/") {
-      const target = document.getElementById("categories");
-
-      if (target) {
-        event.preventDefault();
-
-        if (window.location.hash !== "#categories") {
-          window.history.pushState(null, "", "/#categories");
-          notifyHashChange();
-        }
-
-        target.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      }
-    }
-
-    if (
-      href === "/" &&
-      currentPath === "/" &&
-      currentHash === "#categories"
-    ) {
-      event.preventDefault();
-
-      window.history.pushState(null, "", "/");
-      notifyHashChange();
-
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth",
-      });
-    }
-  };
+  const currentHash = useCurrentHash(currentPath);
 
   return (
     <div className="flex items-center gap-1">
@@ -312,9 +345,17 @@ function NavLinkList({
           >
             <Link
               href={link.href}
-              onClick={(event) => handleLinkClick(event, link.href)}
+              onClick={(event) =>
+                handleNavigationLinkClick(
+                  event,
+                  link.href,
+                  currentPath,
+                  currentHash,
+                )
+              }
               className={cn(
-                "relative rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-200",
+                "relative rounded-xl px-3 py-2 text-sm font-medium",
+                "transition-all duration-200",
                 isActive
                   ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-primary/5 hover:text-primary",
@@ -351,51 +392,7 @@ function CurrentPathNavLinks() {
 
 function MobileBottomNavigation() {
   const pathname = usePathname();
-
-  const currentHash = useSyncExternalStore(
-    subscribeHash,
-    getHashSnapshot,
-    getServerHashSnapshot,
-  );
-
-  const handleLinkClick = (
-    event: MouseEvent<HTMLAnchorElement>,
-    href: string,
-  ) => {
-    if (href === "/#categories" && pathname === "/") {
-      const target = document.getElementById("categories");
-
-      if (target) {
-        event.preventDefault();
-
-        if (window.location.hash !== "#categories") {
-          window.history.pushState(null, "", "/#categories");
-          notifyHashChange();
-        }
-
-        target.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      }
-    }
-
-    if (
-      href === "/" &&
-      pathname === "/" &&
-      currentHash === "#categories"
-    ) {
-      event.preventDefault();
-
-      window.history.pushState(null, "", "/");
-      notifyHashChange();
-
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth",
-      });
-    }
-  };
+  const currentHash = useCurrentHash(pathname);
 
   return (
     <motion.nav
@@ -408,14 +405,13 @@ function MobileBottomNavigation() {
       aria-label="Mobile bottom navigation"
       data-mobile-bottom-nav
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 md:hidden",
-        "border-t border-border/70",
-        "bg-background/90 backdrop-blur-2xl",
-        "supports-[backdrop-filter]:bg-background/75",
-        "shadow-[0_-8px_30px_-18px_rgba(0,0,0,0.25)]",
+        "fixed inset-x-3 z-40 mx-auto max-w-md md:hidden",
+        "overflow-hidden rounded-2xl border border-border/70",
+        "bg-background/85 shadow-xl shadow-black/[0.08]",
+        "backdrop-blur-2xl supports-[backdrop-filter]:bg-background/75",
       )}
       style={{
-        paddingBottom: "env(safe-area-inset-bottom)",
+        bottom: "calc(env(safe-area-inset-bottom) + 0.75rem)",
       }}
     >
       <div className="grid h-16 grid-cols-5">
@@ -434,13 +430,20 @@ function MobileBottomNavigation() {
             <Link
               key={link.href}
               href={link.href}
-              onClick={(event) => handleLinkClick(event, link.href)}
+              onClick={(event) =>
+                handleNavigationLinkClick(
+                  event,
+                  link.href,
+                  pathname,
+                  currentHash,
+                )
+              }
               aria-current={isActive ? "page" : undefined}
               className={cn(
                 "relative flex min-w-0 flex-col items-center justify-center",
-                "gap-1 px-1 py-2",
-                "transition-colors duration-200",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
+                "gap-1 px-1 py-2 transition-colors duration-200",
+                "focus-visible:outline-none focus-visible:ring-2",
+                "focus-visible:ring-inset focus-visible:ring-primary",
                 isActive
                   ? "text-primary"
                   : "text-muted-foreground hover:text-primary",
@@ -525,7 +528,7 @@ export function Navbar() {
     isAuthReady && canAccessAdminDashboard;
 
   const bell = effectiveIsAuthenticated ? (
-    <NotificationBell className="size-10 shrink-0 border border-border bg-card" />
+    <NotificationBell className="size-10 shrink-0 rounded-xl border border-border/70 bg-card/80" />
   ) : null;
 
   const handleSearch = useCallback(
@@ -547,7 +550,7 @@ export function Navbar() {
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Top navbar */}
+      {/* Floating rounded top navbar */}
       <motion.header
         initial={{ y: -60, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -556,15 +559,27 @@ export function Navbar() {
           ease: "easeOut",
         }}
         className={cn(
-          "fixed inset-x-0 top-0 z-50 h-16 border-b transition-all duration-300",
-          "bg-background/95 backdrop-blur-xl",
+          "fixed inset-x-3 top-2 z-50 mx-auto h-16 max-w-7xl",
+          "rounded-2xl border backdrop-blur-2xl",
+          "transition-all duration-300",
           isScrolled
-            ? "border-border/80 shadow-md shadow-black/[0.03] dark:shadow-black/20"
-            : "border-border/60",
+            ? [
+              "border-border/80 bg-background/90",
+              "shadow-lg shadow-black/[0.07]",
+              "dark:shadow-black/25",
+            ]
+            : [
+              "border-border/60 bg-background/75",
+              "shadow-md shadow-black/[0.04]",
+              "dark:bg-background/70",
+            ],
         )}
       >
         <nav
-          className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8"
+          className={cn(
+            "mx-auto flex h-full items-center justify-between",
+            "gap-2 rounded-2xl px-3 sm:gap-4 sm:px-5 lg:px-7",
+          )}
           aria-label="Main navigation"
         >
           {/* Logo */}
@@ -579,12 +594,12 @@ export function Navbar() {
           </div>
 
           {/* Desktop navigation */}
-          <div className="hidden items-center gap-4 md:flex lg:gap-5">
+          <div className="hidden min-w-0 flex-1 items-center justify-end gap-3 md:flex lg:gap-5">
             <Suspense fallback={<NavLinkList currentPath={null} />}>
               <CurrentPathNavLinks />
             </Suspense>
 
-            <div className="w-48 lg:w-64 xl:w-72">
+            <div className="w-44 shrink-0 lg:w-56 xl:w-64">
               <SearchBar
                 onSearch={handleSearch}
                 placeholder="Search listings..."
@@ -598,7 +613,7 @@ export function Navbar() {
                 delay: 0.2,
                 duration: 0.3,
               }}
-              className="flex items-center gap-2"
+              className="flex shrink-0 items-center gap-2"
             >
               <ThemeToggle />
 
@@ -630,7 +645,11 @@ export function Navbar() {
               id="mobile-menu-trigger"
               variant="outline"
               size="icon"
-              className="size-10 shrink-0 rounded-xl border-border bg-card text-foreground hover:bg-accent"
+              className={cn(
+                "size-10 shrink-0 rounded-xl",
+                "border-border/70 bg-card/80 text-foreground",
+                "hover:bg-accent",
+              )}
               onClick={() => {
                 setIsMobileMenuOpen((previous) => !previous);
               }}
@@ -689,7 +708,7 @@ export function Navbar() {
         </nav>
       </motion.header>
 
-      {/* Fixed mobile bottom navigation */}
+      {/* Floating mobile bottom navigation */}
       <Suspense fallback={null}>
         <MobileBottomNavigation />
       </Suspense>
