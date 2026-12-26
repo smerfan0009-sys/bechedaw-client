@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 
 import CategoriesPage from "@/components/home/Categories";
-import { ChatWidget } from "@/components/ai-assistant/ChatWidget";
 import Hero from "@/components/home/Hero";
 import { getHeroData } from "@/lib/hero-data";
 import FeaturedListings from "@/components/home/FeaturedListings";
@@ -20,7 +19,7 @@ async function HeroContent() {
 function HeroFallback() {
   return (
     <div
-      className="h-[360px] w-full animate-pulse rounded-3xl bg-zinc-100 dark:bg-[#14231C]"
+      className="h-[300px] w-full animate-pulse rounded-2xl bg-zinc-100 sm:h-[360px] sm:rounded-3xl dark:bg-[#14231C]"
       aria-hidden="true"
     />
   );
@@ -29,14 +28,17 @@ function HeroFallback() {
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col items-center bg-zinc-50 font-sans dark:bg-[#0E1713]">
-      <main className="flex w-full max-w-screen-2xl flex-1 flex-col gap-12 bg-white px-6 py-16 dark:bg-[#0E1713] md:px-10 md:py-24">
+      <main className="flex w-full max-w-screen-2xl flex-1 flex-col gap-8 bg-white px-3 py-8 min-[390px]:px-4 sm:gap-10 sm:px-6 sm:py-12 md:px-10 md:py-20 dark:bg-[#0E1713]">
         <Suspense fallback={<HeroFallback />}>
           <HeroContent />
         </Suspense>
 
         <FeaturedListings />
 
-        <section id="categories" className="w-full scroll-mt-24">
+        <section
+          id="categories"
+          className="w-full scroll-mt-24"
+        >
           <CategoriesPage />
         </section>
 
@@ -50,8 +52,6 @@ export default function Home() {
 
         <Testimonials />
       </main>
-
-      <ChatWidget />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { Toaster } from "@/components/shared/Toast";
 import { AuthToastListener } from "@/components/auth/auth-toast-listener";
+import { ChatWidget } from "@/components/ai-assistant/ChatWidget";
 
 import "./globals.css";
 
@@ -47,9 +48,8 @@ export default function RootLayout({
           <Suspense fallback={null}>
             <AuthToastListener />
           </Suspense>
-
           {children}
-
+          <ChatWidget />
           <Toaster />
         </ThemeProvider>
       </body>
