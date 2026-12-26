@@ -197,7 +197,7 @@
 
   --radius: 0.75rem;
 
-  /* Glass surfaces */
+  /* General Glass Surfaces */
   --glass-bg: rgb(255 253 246 / 0.58);
   --glass-bg-heavy: rgb(255 253 246 / 0.8);
   --glass-bg-light: rgb(247 246 240 / 0.44);
@@ -205,17 +205,33 @@
   --glass-border: rgb(189 205 184 / 0.54);
   --glass-blur: 18px;
 
-  /*
-   * Top navbar:
-   * 88% opaque = less transparent.
-   */
+  /* Desktop & Mobile Top Navbar */
   --navbar-glass-bg: rgb(247 246 240 / 0.88);
 
-  /*
-   * Mobile bottom navbar:
-   * 32% opaque = more transparent.
-   */
-  --mobile-nav-glass-bg: rgb(255 253 246 / 0.32);
+  /* =====================================
+     iOS-STYLE MOBILE LIQUID GLASS
+  ===================================== */
+
+  /* Highly transparent glass material */
+  --mobile-nav-glass-bg: rgb(255 253 246 / 0.12);
+
+  /* Subtle reflective glass border */
+  --mobile-nav-glass-border: rgb(255 255 255 / 0.58);
+
+  /* Soft glass reflection */
+  --mobile-nav-glass-sheen: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.42) 0%,
+    rgb(255 255 255 / 0.12) 35%,
+    rgb(255 255 255 / 0.035) 70%,
+    rgb(255 255 255 / 0.18) 100%
+  );
+
+  /* Floating glass shadow */
+  --mobile-nav-glass-shadow:
+    0 12px 36px rgb(25 50 35 / 0.09), 0 3px 10px rgb(25 50 35 / 0.035),
+    inset 0 1px 0 rgb(255 255 255 / 0.72),
+    inset 0 -1px 0 rgb(255 255 255 / 0.18);
 
   /* Notifications */
   --notification-bg: rgb(255 253 246 / 0.94);
@@ -283,7 +299,7 @@
   --sidebar-border: #354939;
   --sidebar-ring: #a8c99a;
 
-  /* Glass surfaces */
+  /* General Glass Surfaces */
   --glass-bg: rgb(27 43 32 / 0.66);
   --glass-bg-heavy: rgb(27 43 32 / 0.84);
   --glass-bg-light: rgb(19 31 24 / 0.48);
@@ -291,17 +307,33 @@
   --glass-border: rgb(64 87 67 / 0.64);
   --glass-blur: 18px;
 
-  /*
-   * Top navbar:
-   * 86% opaque = less transparent.
-   */
+  /* Desktop & Mobile Top Navbar */
   --navbar-glass-bg: rgb(19 31 24 / 0.86);
 
-  /*
-   * Mobile bottom navbar:
-   * 34% opaque = more transparent.
-   */
-  --mobile-nav-glass-bg: rgb(27 43 32 / 0.34);
+  /* =====================================
+     iOS-STYLE MOBILE LIQUID GLASS
+  ===================================== */
+
+  /* Highly transparent dark glass material */
+  --mobile-nav-glass-bg: rgb(19 31 24 / 0.18);
+
+  /* Subtle reflective glass border */
+  --mobile-nav-glass-border: rgb(220 240 220 / 0.17);
+
+  /* Dark glass reflection */
+  --mobile-nav-glass-sheen: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.13) 0%,
+    rgb(255 255 255 / 0.045) 38%,
+    rgb(255 255 255 / 0.015) 72%,
+    rgb(255 255 255 / 0.07) 100%
+  );
+
+  /* Floating dark glass shadow */
+  --mobile-nav-glass-shadow:
+    0 12px 38px rgb(0 0 0 / 0.27), 0 3px 10px rgb(0 0 0 / 0.12),
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    inset 0 -1px 0 rgb(255 255 255 / 0.035);
 
   /* Notifications */
   --notification-bg: rgb(27 43 32 / 0.94);
@@ -365,36 +397,49 @@
 
 /* =========================================
    MOBILE BOTTOM NAVIGATION
+   iOS-INSPIRED LIQUID GLASS
 ========================================= */
 
 [data-mobile-bottom-nav] {
+  /* Transparent glass material */
   background-color: var(--mobile-nav-glass-bg) !important;
 
-  border: 1px solid var(--glass-border);
+  /* Subtle reflective surface */
+  background-image: var(--mobile-nav-glass-sheen) !important;
+  background-clip: padding-box;
 
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  /* Fine glass outline */
+  border: 1px solid var(--mobile-nav-glass-border) !important;
 
-  box-shadow:
-    0 8px 30px rgb(15 23 42 / 0.07),
-    inset 0 1px 0 var(--glass-border);
+  /* Deep background blur + vibrant color */
+  backdrop-filter: blur(38px) saturate(220%) contrast(108%);
+  -webkit-backdrop-filter: blur(38px) saturate(220%) contrast(108%);
 
+  /* Floating glass depth and reflection */
+  box-shadow: var(--mobile-nav-glass-shadow);
+
+  /* Rendering optimization */
   transform: translateZ(0);
+  isolation: isolate;
 
+  /* Smooth theme transitions */
   transition:
-    background-color 250ms ease,
-    border-color 250ms ease,
-    box-shadow 250ms ease;
+    background-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Navigation links */
 [data-mobile-bottom-nav] a {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Subtle touch feedback */
 [data-mobile-bottom-nav] a:active {
-  background-color: color-mix(in srgb, var(--primary) 7%, transparent);
+  background-color: color-mix(in srgb, var(--primary) 9%, transparent);
 }
 
+/* Mobile page spacing */
 @media (max-width: 767px) {
   body {
     padding-bottom: calc(4rem + env(safe-area-inset-bottom));
@@ -823,6 +868,7 @@ footer {
 
   [data-mobile-bottom-nav] {
     background-color: var(--background) !important;
+    background-image: none !important;
   }
 
   [data-site-navbar] {
