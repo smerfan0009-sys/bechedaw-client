@@ -25,33 +25,28 @@ function HeroFallback() {
   );
 }
 
+import styles from "./home.module.css";
+import HomeMotion from "@/components/home/HomeMotion";
+
 export default function Home() {
   return (
-    <div className="flex flex-1 flex-col items-center bg-zinc-50 font-sans dark:bg-[#0E1713]">
-      <main className="flex w-full max-w-screen-2xl flex-1 flex-col gap-8 bg-white px-3 py-8 min-[390px]:px-4 sm:gap-10 sm:px-6 sm:py-12 md:px-10 md:py-20 dark:bg-[#0E1713]">
-        <Suspense fallback={<HeroFallback />}>
-          <HeroContent />
-        </Suspense>
-
-        <FeaturedListings />
-
-        <section
-          id="categories"
-          className="w-full scroll-mt-24"
-        >
-          <CategoriesPage />
-        </section>
-
-        <HowItWorks />
-
-        <PopularCategories />
-
-        <WhyChoose />
-
-        <CTA />
-
-        <Testimonials />
-      </main>
+    <div className={styles.home}>
+      <HomeMotion>
+        <main className={styles.content}>
+          <div className={styles.hero}>
+            <Suspense fallback={<HeroFallback />}>
+              <HeroContent />
+            </Suspense>
+          </div>
+          <div className={styles.featured}><FeaturedListings /></div>
+          <section id="categories" className={styles.categories}><CategoriesPage /></section>
+          <div className={styles.how}><HowItWorks /></div>
+          <div className={styles.popular}><PopularCategories /></div>
+          <div className={styles.why}><WhyChoose /></div>
+          <div className={styles.cta}><CTA /></div>
+          <div className={styles.testimonials}><Testimonials /></div>
+        </main>
+      </HomeMotion>
     </div>
   );
 }

@@ -1,0 +1,145 @@
+.home {
+  --ink: #193c30;
+  --muted: #52675a;
+  --paper: #f7f6f0;
+  --line: #d5ded0;
+  color: var(--ink);
+  background: var(--paper);
+  overflow: clip;
+}
+.content {
+  width: min(100%, 1536px);
+  margin: 0 auto;
+  padding: clamp(12px, 2.8vw, 44px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(32px, 4.8vw, 76px);
+}
+.hero, .featured, .categories, .how, .popular, .why, .cta, .testimonials {
+  min-width: 0;
+}
+.hero [data-home-hero] {
+  background: radial-gradient(ellipse at 85% 18%, #f4f4d9 0%, transparent 40%),
+    linear-gradient(125deg, #e5eddb 0%, #d4e4c7 58%, #c6dcc1 100%) !important;
+  border: 1px solid #c9d8c0;
+  border-radius: clamp(22px, 3vw, 42px);
+  overflow: hidden;
+  box-shadow: 0 14px 38px -30px #324b36;
+}
+.hero [data-home-hero-grid] {
+  width: 100% !important;
+  max-width: none !important;
+  padding: clamp(24px, 4.5vw, 72px) !important;
+  gap: clamp(24px, 3vw, 48px) !important;
+}
+.hero h1, .home h2 {
+  font-family: Georgia, 'Times New Roman', serif !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.055em !important;
+  text-wrap: balance;
+}
+.hero h1 {
+  font-size: clamp(2.7rem, 5.25vw, 5.7rem) !important;
+  line-height: 1.02 !important;
+}
+.home h2 {
+  font-size: clamp(2.1rem, 3.5vw, 3.8rem) !important;
+  line-height: 1.08 !important;
+}
+.hero [data-home-intro] {
+  min-width: 0;
+}
+.hero [data-home-search] {
+  display: flex;
+  align-items: center;
+  width: min(100%, 480px);
+  gap: 8px;
+  padding: 5px 5px 5px 14px;
+  border: 1px solid #bdcdb8;
+  border-radius: 16px;
+  background: #fffef8;
+  color: #294938;
+  box-shadow: 0 8px 20px -14px #31543c;
+}
+.hero [data-home-search]:focus-within {
+  outline: 2px solid #426f50;
+  outline-offset: 3px;
+}
+.hero [data-home-search] svg { flex: 0 0 20px; width: 20px; height: 20px; }
+.hero [data-home-search] input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+  background: transparent;
+  color: #193c30;
+  outline: none;
+}
+.hero [data-home-search] input::placeholder { color: #657365; }
+.hero [data-home-search] button {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 11px;
+  background: #204735;
+  color: #fffdf4;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hero [data-home-search] button:hover { background: #315d43; }
+.featured, .how, .testimonials {
+  border-top: 1px solid var(--line);
+  padding-top: clamp(18px, 2.4vw, 38px);
+}
+.categories, .popular, .why {
+  border-radius: clamp(24px, 2.8vw, 40px);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.categories { background: #e9eee0; }
+.popular { background: #f1eadc; }
+.why { background: #e6ede4; }
+.categories section, .popular section, .why section {
+  background: transparent !important;
+}
+.featured section, .how section, .testimonials section {
+  background: transparent !important;
+}
+.featured :where(div[class*="group"][class*="rounded-2xl"]) {
+  border-color: #d4ddcf !important;
+  background-color: #fffef8 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 22px -18px #304b35 !important;
+}
+.featured :where(div[class*="group"][class*="rounded-2xl"]):hover {
+  box-shadow: 0 15px 30px -20px #304b35 !important;
+}
+.categories :where(a), .popular :where(a) {
+  text-decoration: none;
+}
+.categories :where(a):focus-visible, .popular :where(a):focus-visible,
+.home :where(button, a, input):focus-visible {
+  outline: 2px solid #487a55;
+  outline-offset: 3px;
+}
+.cta { border-radius: clamp(24px, 3vw, 42px); overflow: hidden; }
+@media (max-width: 767px) {
+  .content { padding: 12px; gap: 32px; }
+  .hero [data-home-hero-grid] { padding: 24px !important; gap: 24px !important; }
+  .hero [data-home-intro] { align-items: flex-start !important; text-align: left !important; }
+  .hero h1 { font-size: clamp(2.55rem, 10vw, 4rem) !important; }
+  .home h2 { font-size: clamp(2rem, 7.5vw, 2.8rem) !important; }
+}
+@media (max-width: 380px) {
+  .hero [data-home-hero-grid] { padding: 18px !important; }
+  .hero [data-home-search] { padding-left: 8px; gap: 5px; }
+  .hero [data-home-search] button { padding: 0 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home *, .home *::before, .home *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

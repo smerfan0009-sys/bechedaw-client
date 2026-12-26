@@ -600,7 +600,7 @@ export default function Hero({ categories }: HeroProps) {
 
     return (
         <MotionConfig reducedMotion="user">
-            <section
+            <section data-home-hero
                 onPointerMove={onPointerMove}
                 className="relative isolate overflow-hidden bg-background text-foreground"
             >
@@ -666,7 +666,7 @@ export default function Hero({ categories }: HeroProps) {
                 {/* Main Layout                                        */}
                 {/* -------------------------------------------------- */}
 
-                <div
+                <div data-home-hero-grid
                     className={cn(
                         "mx-auto grid w-full max-w-7xl grid-cols-1 items-center",
                         "gap-7 px-3 pb-14 pt-20",
@@ -684,7 +684,7 @@ export default function Hero({ categories }: HeroProps) {
                             variants={container}
                             initial="hidden"
                             animate="visible"
-                            className="flex w-full min-w-0 flex-col items-center text-center lg:items-start lg:text-left"
+                            data-home-intro className="flex w-full min-w-0 flex-col items-center text-center lg:items-start lg:text-left"
                         >
                             {/* Top badge */}
                             <motion.div
@@ -809,6 +809,16 @@ export default function Hero({ categories }: HeroProps) {
                                 sellers, checked listings and secure online
                                 payments, all in one trusted place.
                             </motion.p>
+
+                            <form action="/listings" method="get" role="search" data-home-search>
+                                <label className="sr-only" htmlFor="home-market-search">Search the marketplace</label>
+                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                                    <circle cx="10.5" cy="10.5" r="6.5" />
+                                    <path d="m15.5 15.5 5 5" />
+                                </svg>
+                                <input id="home-market-search" type="search" name="query" placeholder="Search the marketplace" />
+                                <button type="submit">Search</button>
+                            </form>
 
                             {/* CTA Buttons */}
                             <motion.div
