@@ -76,6 +76,9 @@ const MOBILE_NAV_LINKS = [
 const DESKTOP_QUERY = "(min-width: 768px)";
 const HASH_CHANGE_EVENT = "bechedaw:hashchange";
 
+const MOBILE_NAV_HIDE_THRESHOLD = 80;
+const DESKTOP_COMPACT_THRESHOLD = 32;
+
 function subscribeNoop() {
   return () => { };
 }
@@ -92,7 +95,9 @@ function useHasHydrated() {
   );
 }
 
-/* Desktop viewport subscription */
+/* =========================================
+   DESKTOP VIEWPORT
+========================================= */
 
 function subscribeDesktop(onChange: () => void) {
   const media = window.matchMedia(DESKTOP_QUERY);
@@ -120,35 +125,89 @@ function useIsDesktop() {
   );
 }
 
-/* Scroll subscription */
+/* =========================================
+   SCROLL DIRECTION
+========================================= */
 
-function subscribeScroll(onChange: () => void) {
-  window.addEventListener("scroll", onChange, {
-    passive: true,
+type ScrollDirection = "up" | "down";
+
+type ScrollState = {
+  y: number;
+  direction: ScrollDirection;
+};
+
+/**
+ * Tracks scroll position and direction.
+ *
+ * The requestAnimationFrame throttle avoids excessive React
+ * state updates while the user is scrolling.
+ */
+function useScrollState() {
+  const [scrollState, setScrollState] = useState<ScrollState>({
+    y: 0,
+    direction: "up",
   });
 
-  return () => {
-    window.removeEventListener("scroll", onChange);
-  };
+  useEffect(() => {
+    let previousY = Math.max(window.scrollY, 0);
+    let animationFrameId = 0;
+
+    const handleScroll = () => {
+      if (animationFrameId) return;
+
+      animationFrameId = window.requestAnimationFrame(() => {
+        const currentY = Math.max(window.scrollY, 0);
+        const difference = currentY - previousY;
+
+        if (currentY <= 12) {
+          previousY = currentY;
+
+          setScrollState({
+            y: currentY,
+            direction: "up",
+          });
+        } else if (Math.abs(difference) >= 4) {
+          previousY = currentY;
+
+          setScrollState({
+            y: currentY,
+            direction: difference > 0 ? "down" : "up",
+          });
+        } else {
+          // Keep the latest position without changing direction.
+          setScrollState((current) => {
+            if (current.y === currentY) return current;
+
+            return {
+              ...current,
+              y: currentY,
+            };
+          });
+        }
+
+        animationFrameId = 0;
+      });
+    };
+
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+
+      if (animationFrameId) {
+        window.cancelAnimationFrame(animationFrameId);
+      }
+    };
+  }, []);
+
+  return scrollState;
 }
 
-function getScrollSnapshot() {
-  return window.scrollY > 10;
-}
-
-function getScrollServerSnapshot() {
-  return false;
-}
-
-function useIsScrolled() {
-  return useSyncExternalStore(
-    subscribeScroll,
-    getScrollSnapshot,
-    getScrollServerSnapshot,
-  );
-}
-
-/* URL hash subscription */
+/* =========================================
+   URL HASH SUBSCRIPTION
+========================================= */
 
 function subscribeHash(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
@@ -199,7 +258,9 @@ type MobileMenuRouteProps = Omit<
   "currentPath"
 >;
 
-/* Theme toggle */
+/* =========================================
+   THEME TOGGLE
+========================================= */
 
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
@@ -208,61 +269,77 @@ function ThemeToggle() {
   // Keep server and initial client markup identical.
   if (!mounted) {
     return (
-      <Button
-        variant="outline"
-        size="icon"
-        className="size-10 shrink-0 rounded-xl border-border bg-card/80"
-        aria-label="Change color theme"
-        disabled
+      <div
+        data-navbar-transparent
+        className="shrink-0"
       >
-        <Sun className="size-4" aria-hidden="true" />
-      </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          className={cn(
+            "size-10 shrink-0 rounded-xl",
+            "border-border/60 bg-transparent",
+            "text-foreground shadow-none",
+          )}
+          aria-label="Change color theme"
+          disabled
+        >
+          <Sun className="size-4" aria-hidden="true" />
+        </Button>
+      </div>
     );
   }
 
   const isDark = resolvedTheme === "dark";
 
   return (
-    <Button
-      variant="outline"
-      size="icon"
-      onClick={() => setTheme(isDark ? "light" : "dark")}
-      aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
-      title={`Switch to ${isDark ? "light" : "dark"} mode`}
-      className={cn(
-        "relative size-10 shrink-0 overflow-hidden rounded-xl",
-        "border-border/70 bg-card/80 text-foreground",
-        "transition-all duration-200",
-        "hover:border-primary/40 hover:bg-accent",
-      )}
+    <div
+      data-navbar-transparent
+      className="shrink-0"
     >
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.span
-          key={isDark ? "moon" : "sun"}
-          initial={{ opacity: 0, rotate: -90, scale: 0.5 }}
-          animate={{ opacity: 1, rotate: 0, scale: 1 }}
-          exit={{ opacity: 0, rotate: 90, scale: 0.5 }}
-          transition={{ duration: 0.2 }}
-          className="absolute inset-0 flex items-center justify-center"
-        >
-          {isDark ? (
-            <Moon
-              className="size-[18px] text-emerald-400"
-              aria-hidden="true"
-            />
-          ) : (
-            <Sun
-              className="size-[18px] text-amber-500"
-              aria-hidden="true"
-            />
-          )}
-        </motion.span>
-      </AnimatePresence>
-    </Button>
+      <Button
+        variant="outline"
+        size="icon"
+        onClick={() => setTheme(isDark ? "light" : "dark")}
+        aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
+        title={`Switch to ${isDark ? "light" : "dark"} mode`}
+        className={cn(
+          "relative size-10 shrink-0 overflow-hidden rounded-xl",
+          "border-border/60 bg-transparent text-foreground",
+          "shadow-none transition-all duration-200",
+          "hover:border-primary/40 hover:bg-primary/5",
+        )}
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={isDark ? "moon" : "sun"}
+            initial={{ opacity: 0, rotate: -90, scale: 0.5 }}
+            animate={{ opacity: 1, rotate: 0, scale: 1 }}
+            exit={{ opacity: 0, rotate: 90, scale: 0.5 }}
+            transition={{ duration: 0.2 }}
+            className="absolute inset-0 flex items-center justify-center"
+          >
+            {isDark ? (
+              <Moon
+                className="size-[18px] text-emerald-400"
+                aria-hidden="true"
+              />
+            ) : (
+              <Sun
+                className="size-[18px] text-amber-500"
+                aria-hidden="true"
+              />
+            )}
+          </motion.span>
+        </AnimatePresence>
+      </Button>
+    </div>
   );
 }
 
-/* Navigation link click handler */
+/* =========================================
+   NAVIGATION LINK CLICK HANDLER
+========================================= */
 
 function handleNavigationLinkClick(
   event: MouseEvent<HTMLAnchorElement>,
@@ -309,7 +386,9 @@ function handleNavigationLinkClick(
   }
 }
 
-/* Desktop navigation links */
+/* =========================================
+   DESKTOP NAVIGATION LINKS
+========================================= */
 
 function NavLinkList({
   currentPath,
@@ -385,7 +464,9 @@ function CurrentPathNavLinks() {
   return <NavLinkList currentPath={pathname} />;
 }
 
-/* Fixed mobile bottom navigation */
+/* =========================================
+   MOBILE BOTTOM NAVIGATION
+========================================= */
 
 function MobileBottomNavigation() {
   const pathname = usePathname();
@@ -483,7 +564,9 @@ function MobileBottomNavigation() {
   );
 }
 
-/* Mobile menu route */
+/* =========================================
+   MOBILE MENU ROUTE
+========================================= */
 
 function MobileMenuRoute(props: MobileMenuRouteProps) {
   const pathname = usePathname();
@@ -491,7 +574,9 @@ function MobileMenuRoute(props: MobileMenuRouteProps) {
   return <MobileMenu {...props} currentPath={pathname} />;
 }
 
-/* Main navbar */
+/* =========================================
+   MAIN NAVBAR
+========================================= */
 
 export function Navbar() {
   const router = useRouter();
@@ -509,7 +594,7 @@ export function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const isDesktop = useIsDesktop();
-  const isScrolled = useIsScrolled();
+  const scrollState = useScrollState();
 
   const isAuthReady = hasHydrated && !isPending;
 
@@ -524,8 +609,29 @@ export function Navbar() {
   const effectiveCanAccessAdminDashboard =
     isAuthReady && canAccessAdminDashboard;
 
+  const isDesktopCompact =
+    isDesktop &&
+    scrollState.y > DESKTOP_COMPACT_THRESHOLD &&
+    scrollState.direction === "down";
+
+  const isMobileHidden =
+    !isDesktop &&
+    scrollState.y > MOBILE_NAV_HIDE_THRESHOLD &&
+    scrollState.direction === "down";
+
   const bell = effectiveIsAuthenticated ? (
-    <NotificationBell className="size-10 shrink-0 rounded-xl border border-border/70 bg-card/80" />
+    <div
+      data-navbar-transparent
+      className="shrink-0"
+    >
+      <NotificationBell
+        className={cn(
+          "size-10 shrink-0 rounded-xl",
+          "border border-border/60 bg-transparent",
+          "shadow-none",
+        )}
+      />
+    </div>
   ) : null;
 
   const handleSearch = useCallback(
@@ -547,30 +653,50 @@ export function Navbar() {
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Floating rounded top navbar */}
+      {/* Floating responsive top navbar */}
       <motion.header
         initial={{ y: -60, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{
-          duration: 0.4,
-          ease: "easeOut",
+        animate={{
+          y: isMobileHidden ? -100 : 0,
+          opacity: isMobileHidden ? 0 : 1,
+          scale: isMobileHidden
+            ? 0.96
+            : isDesktopCompact
+              ? 0.97
+              : 1,
         }}
+        transition={{
+          y: {
+            type: "spring",
+            stiffness: 320,
+            damping: 32,
+          },
+          opacity: {
+            duration: 0.18,
+            ease: "easeOut",
+          },
+          scale: {
+            duration: 0.22,
+            ease: "easeOut",
+          },
+        }}
+        aria-hidden={isMobileHidden}
+        data-site-navbar
         className={cn(
-          "fixed inset-x-3 top-2 z-50 mx-auto h-16 max-w-7xl",
-          "rounded-2xl border backdrop-blur-2xl",
-          "transition-all duration-300",
-          isScrolled
-            ? [
-              "border-border/80 bg-background/90",
-              "shadow-lg shadow-black/[0.07]",
-              "dark:shadow-black/25",
-            ]
-            : [
-              "border-border/60 bg-background/75",
-              "shadow-md shadow-black/[0.04]",
-              "dark:bg-background/70",
-            ],
+          "fixed inset-x-3 top-2 z-50 mx-auto",
+          "h-16 max-w-7xl rounded-2xl border",
+          "backdrop-blur-2xl",
+          "transition-[height,max-width,border-color,box-shadow] duration-300",
+          isDesktopCompact && [
+            "md:top-1.5",
+            "md:h-14",
+            "md:max-w-6xl",
+          ],
         )}
+        style={{
+          pointerEvents: isMobileHidden ? "none" : "auto",
+          transformOrigin: "top center",
+        }}
       >
         <nav
           className={cn(
@@ -579,7 +705,7 @@ export function Navbar() {
           )}
           aria-label="Main navigation"
         >
-          {/* Logo - smaller on mobile */}
+          {/* Logo */}
           <div
             className={cn(
               "shrink-0 origin-left",
@@ -602,7 +728,11 @@ export function Navbar() {
               <CurrentPathNavLinks />
             </Suspense>
 
-            <div className="w-44 shrink-0 lg:w-56 xl:w-64">
+            {/* Transparent desktop search */}
+            <div
+              data-navbar-transparent
+              className="w-44 shrink-0 lg:w-56 xl:w-64"
+            >
               <SearchBar
                 onSearch={handleSearch}
                 placeholder="Search listings..."
@@ -618,41 +748,54 @@ export function Navbar() {
               }}
               className="flex shrink-0 items-center gap-2"
             >
-              {/* Theme toggle only on desktop */}
               <ThemeToggle />
 
               {isDesktop && bell}
 
-              <Suspense fallback={null}>
-                <UserMenu
-                  isAuthenticated={effectiveIsAuthenticated}
-                  isAuthPending={!isAuthReady}
-                />
-              </Suspense>
+              <div
+                data-navbar-transparent
+                className="shrink-0"
+              >
+                <Suspense fallback={null}>
+                  <UserMenu
+                    isAuthenticated={effectiveIsAuthenticated}
+                    isAuthPending={!isAuthReady}
+                  />
+                </Suspense>
+              </div>
             </motion.div>
           </div>
 
           {/* Mobile header actions */}
           <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 md:hidden">
-            <SearchBar
-              placeholder="Search..."
-              onSearch={handleSearch}
+            {/* Transparent mobile search */}
+            <div
+              data-navbar-transparent
               className="min-w-0 flex-1"
-            />
+            >
+              <SearchBar
+                placeholder="Search..."
+                onSearch={handleSearch}
+                className="min-w-0 w-full"
+              />
+            </div>
 
-            {/* Theme toggle intentionally hidden on mobile */}
-
+            {/*
+              Theme toggle intentionally hidden on mobile.
+              Notification is displayed on mobile.
+            */}
             {!isDesktop && bell}
 
             {/* Hamburger button */}
             <Button
               id="mobile-menu-trigger"
+              data-navbar-transparent
               variant="outline"
               size="icon"
               className={cn(
                 "size-10 shrink-0 rounded-xl",
-                "border-border/70 bg-card/80 text-foreground",
-                "hover:bg-accent",
+                "border-border/60 bg-transparent text-foreground",
+                "shadow-none hover:bg-primary/5",
               )}
               onClick={() => {
                 setIsMobileMenuOpen((previous) => !previous);

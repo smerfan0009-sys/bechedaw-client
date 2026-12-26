@@ -9,6 +9,7 @@
 ========================================= */
 
 @theme {
+  /* Bechedaw Emerald Palette */
   --color-emerald-50: #f2f6ed;
   --color-emerald-100: #e5eddb;
   --color-emerald-200: #c9d8c0;
@@ -20,6 +21,67 @@
   --color-emerald-800: #193c30;
   --color-emerald-900: #13271d;
   --color-emerald-950: #101f17;
+
+  /* Global Neutral Palette */
+  --color-gray-50: #faf8f1;
+  --color-gray-100: #f1f1e7;
+  --color-gray-200: #e1e6d9;
+  --color-gray-300: #cbd6c4;
+  --color-gray-400: #a6b6a4;
+  --color-gray-500: #748776;
+  --color-gray-600: #536856;
+  --color-gray-700: #394d3d;
+  --color-gray-800: #293b2e;
+  --color-gray-900: #1b2b20;
+  --color-gray-950: #111d16;
+
+  --color-zinc-50: #faf8f1;
+  --color-zinc-100: #f1f1e7;
+  --color-zinc-200: #e1e6d9;
+  --color-zinc-300: #cbd6c4;
+  --color-zinc-400: #a6b6a4;
+  --color-zinc-500: #748776;
+  --color-zinc-600: #536856;
+  --color-zinc-700: #394d3d;
+  --color-zinc-800: #293b2e;
+  --color-zinc-900: #1b2b20;
+  --color-zinc-950: #111d16;
+
+  --color-slate-50: #faf8f1;
+  --color-slate-100: #f1f1e7;
+  --color-slate-200: #e1e6d9;
+  --color-slate-300: #cbd6c4;
+  --color-slate-400: #a6b6a4;
+  --color-slate-500: #748776;
+  --color-slate-600: #536856;
+  --color-slate-700: #394d3d;
+  --color-slate-800: #293b2e;
+  --color-slate-900: #1b2b20;
+  --color-slate-950: #111d16;
+
+  --color-neutral-50: #faf8f1;
+  --color-neutral-100: #f1f1e7;
+  --color-neutral-200: #e1e6d9;
+  --color-neutral-300: #cbd6c4;
+  --color-neutral-400: #a6b6a4;
+  --color-neutral-500: #748776;
+  --color-neutral-600: #536856;
+  --color-neutral-700: #394d3d;
+  --color-neutral-800: #293b2e;
+  --color-neutral-900: #1b2b20;
+  --color-neutral-950: #111d16;
+
+  --color-stone-50: #faf8f1;
+  --color-stone-100: #f1f1e7;
+  --color-stone-200: #e1e6d9;
+  --color-stone-300: #cbd6c4;
+  --color-stone-400: #a6b6a4;
+  --color-stone-500: #748776;
+  --color-stone-600: #536856;
+  --color-stone-700: #394d3d;
+  --color-stone-800: #293b2e;
+  --color-stone-900: #1b2b20;
+  --color-stone-950: #111d16;
 }
 
 @theme inline {
@@ -78,6 +140,7 @@
 
   --animate-toast-icon-pop: toast-icon-pop 420ms cubic-bezier(0.22, 1, 0.36, 1)
     both;
+
   --animate-toast-bar-shimmer: toast-bar-shimmer 2.6s ease-in-out 1;
   --animate-toast-progress: toast-progress linear forwards;
 }
@@ -134,8 +197,7 @@
 
   --radius: 0.75rem;
 
-  /* Glass surfaces - Light */
-
+  /* Glass surfaces */
   --glass-bg: rgb(255 253 246 / 0.58);
   --glass-bg-heavy: rgb(255 253 246 / 0.8);
   --glass-bg-light: rgb(247 246 240 / 0.44);
@@ -144,15 +206,12 @@
   --glass-blur: 18px;
 
   /* Desktop navbar */
-
   --navbar-glass-bg: rgb(247 246 240 / 0.5);
 
-  /* Mobile bottom navbar - moderately transparent */
-
+  /* Mobile bottom navbar */
   --mobile-nav-glass-bg: rgb(255 253 246 / 0.48);
 
-  /* Notifications - nearly opaque */
-
+  /* Notifications */
   --notification-bg: rgb(255 253 246 / 0.94);
 
   --glass-shadow:
@@ -218,8 +277,7 @@
   --sidebar-border: #354939;
   --sidebar-ring: #a8c99a;
 
-  /* Glass surfaces - Dark */
-
+  /* Glass surfaces */
   --glass-bg: rgb(27 43 32 / 0.66);
   --glass-bg-heavy: rgb(27 43 32 / 0.84);
   --glass-bg-light: rgb(19 31 24 / 0.48);
@@ -228,15 +286,12 @@
   --glass-blur: 18px;
 
   /* Desktop navbar */
-
   --navbar-glass-bg: rgb(19 31 24 / 0.54);
 
-  /* Mobile bottom navbar - moderately transparent */
-
+  /* Mobile bottom navbar */
   --mobile-nav-glass-bg: rgb(27 43 32 / 0.54);
 
-  /* Notifications - nearly opaque */
-
+  /* Notifications */
   --notification-bg: rgb(27 43 32 / 0.94);
 
   --glass-shadow:
@@ -338,10 +393,10 @@
    GLOBAL TOP NAVBAR
 ========================================= */
 
-header[class*="fixed"] {
+[data-site-navbar] {
   background-color: var(--navbar-glass-bg) !important;
 
-  border-bottom: 1px solid var(--glass-border);
+  border-color: var(--glass-border) !important;
 
   backdrop-filter: blur(28px) saturate(185%);
   -webkit-backdrop-filter: blur(28px) saturate(185%);
@@ -354,6 +409,59 @@ header[class*="fixed"] {
     background-color 250ms ease,
     border-color 250ms ease,
     box-shadow 250ms ease;
+}
+
+/*
+  Navbar controls:
+  SearchBar, theme toggle, notification button,
+  profile button and hamburger button.
+*/
+
+[data-site-navbar] [data-navbar-transparent],
+[data-site-navbar]
+  [data-navbar-transparent]
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]),
+    textarea,
+    button,
+    [role="button"],
+    [data-slot="input"],
+    [data-slot="button"],
+    [class*="bg-"]
+  ) {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* Keep the search field border subtle */
+[data-site-navbar]
+  [data-navbar-transparent]
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]),
+    textarea,
+    [data-slot="input"]
+  ) {
+  border-color: var(--glass-border) !important;
+}
+
+/* Subtle hover feedback without solid backgrounds */
+[data-site-navbar]
+  [data-navbar-transparent]
+  :is(button, [role="button"]):hover:not(:disabled) {
+  background-color: color-mix(
+    in srgb,
+    var(--primary) 7%,
+    transparent
+  ) !important;
+}
+
+/* Accessible keyboard focus */
+[data-site-navbar]
+  [data-navbar-transparent]
+  :is(button, input, [role="button"]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 /* =========================================
@@ -408,6 +516,7 @@ header[class*="fixed"] {
 
 [data-slot="sidebar-menu-button"][data-active="true"] {
   background-color: color-mix(in srgb, var(--primary) 13%, transparent);
+
   color: var(--primary);
 }
 
@@ -597,6 +706,7 @@ footer {
 
 * {
   scrollbar-width: thin;
+
   scrollbar-color: color-mix(in srgb, var(--primary) 35%, transparent)
     transparent;
 }
@@ -612,6 +722,7 @@ footer {
 
 *::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--primary) 30%, transparent);
+
   border-radius: 20px;
 }
 
@@ -690,7 +801,12 @@ footer {
   [data-slot="card"],
   [data-slot="sidebar"],
   [data-slot="dialog-content"],
-  [data-slot="popover-content"] {
+  [data-slot="popover-content"],
+  [data-slot="select-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="context-menu-content"],
+  [data-slot="hover-card-content"],
+  [data-slot="menubar-content"] {
     background-color: var(--card);
   }
 
@@ -698,7 +814,7 @@ footer {
     background-color: var(--background) !important;
   }
 
-  header[class*="fixed"] {
+  [data-site-navbar] {
     background-color: var(--background) !important;
   }
 
@@ -707,72 +823,6 @@ footer {
   [data-notification-toast] {
     background-color: var(--notification-bg) !important;
   }
-}
-
-/* =========================================
-   GLOBAL NEUTRAL PALETTE
-========================================= */
-
-@theme {
-  --color-gray-50: #faf8f1;
-  --color-gray-100: #f1f1e7;
-  --color-gray-200: #e1e6d9;
-  --color-gray-300: #cbd6c4;
-  --color-gray-400: #a6b6a4;
-  --color-gray-500: #748776;
-  --color-gray-600: #536856;
-  --color-gray-700: #394d3d;
-  --color-gray-800: #293b2e;
-  --color-gray-900: #1b2b20;
-  --color-gray-950: #111d16;
-
-  --color-zinc-50: #faf8f1;
-  --color-zinc-100: #f1f1e7;
-  --color-zinc-200: #e1e6d9;
-  --color-zinc-300: #cbd6c4;
-  --color-zinc-400: #a6b6a4;
-  --color-zinc-500: #748776;
-  --color-zinc-600: #536856;
-  --color-zinc-700: #394d3d;
-  --color-zinc-800: #293b2e;
-  --color-zinc-900: #1b2b20;
-  --color-zinc-950: #111d16;
-
-  --color-slate-50: #faf8f1;
-  --color-slate-100: #f1f1e7;
-  --color-slate-200: #e1e6d9;
-  --color-slate-300: #cbd6c4;
-  --color-slate-400: #a6b6a4;
-  --color-slate-500: #748776;
-  --color-slate-600: #536856;
-  --color-slate-700: #394d3d;
-  --color-slate-800: #293b2e;
-  --color-slate-900: #1b2b20;
-  --color-slate-950: #111d16;
-
-  --color-neutral-50: #faf8f1;
-  --color-neutral-100: #f1f1e7;
-  --color-neutral-200: #e1e6d9;
-  --color-neutral-300: #cbd6c4;
-  --color-neutral-400: #a6b6a4;
-  --color-neutral-500: #748776;
-  --color-neutral-600: #536856;
-  --color-neutral-700: #394d3d;
-  --color-neutral-800: #293b2e;
-  --color-neutral-900: #1b2b20;
-  --color-neutral-950: #111d16;
-
-  --color-stone-50: #faf8f1;
-  --color-stone-100: #f1f1e7;
-  --color-stone-200: #e1e6d9;
-  --color-stone-300: #cbd6c4;
-  --color-stone-400: #a6b6a4;
-  --color-stone-500: #748776;
-  --color-stone-600: #536856;
-  --color-stone-700: #394d3d;
-  --color-stone-800: #293b2e;
-  --color-stone-900: #1b2b20;
-  --color-stone-950: #111d16;
 }
 
 /* =========================================
