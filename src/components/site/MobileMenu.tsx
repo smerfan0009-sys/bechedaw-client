@@ -1,10 +1,15 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import {
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+
 import { motion, type Variants } from "motion/react";
+
 import {
   X,
-  Home,
   LayoutDashboard,
   Store,
   Package as PackageIcon,
@@ -17,20 +22,22 @@ import {
   CreditCard,
   Heart,
   Tags,
-  Info,
-  Mail,
   Check,
   Plus,
   Star,
 } from "lucide-react";
+
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+
 import Link from "next/link";
 import Image from "next/image";
+
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { authClient, type AuthUser } from "@/lib/auth-client";
 import { Logo } from "./Logo";
+
 import { useRouter, usePathname } from "next/navigation";
 
 const emptySubscribe = () => () => { };
@@ -46,13 +53,22 @@ function useCurrentYear() {
 interface MobileMenuProps {
   isOpen: boolean;
   onClose: () => void;
-  navLinks: readonly { href: string; label: string }[];
   currentPath: string | null;
   isAuthenticated: boolean;
   isAuthPending?: boolean;
   user?: AuthUser | null;
   canAccessSellerDashboard: boolean;
   canAccessAdminDashboard: boolean;
+}
+
+interface UserMenuLinkProps {
+  href: string;
+  icon: ReactNode;
+  isActive?: boolean;
+  index: number;
+  onClick: () => void;
+  badge?: ReactNode;
+  children: ReactNode;
 }
 
 const sheetVariants: Variants = {
@@ -71,7 +87,10 @@ const itemVariants: Variants = {
   visible: {
     opacity: 1,
     x: 0,
-    transition: { duration: 0.25, ease: "easeOut" },
+    transition: {
+      duration: 0.25,
+      ease: "easeOut",
+    },
   },
 };
 
@@ -80,7 +99,10 @@ const sectionVariants: Variants = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.3, ease: "easeOut" },
+    transition: {
+      duration: 0.3,
+      ease: "easeOut",
+    },
   },
 };
 
@@ -89,108 +111,14 @@ const userVariants: Variants = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.3, ease: "easeOut" },
+    transition: {
+      duration: 0.3,
+      ease: "easeOut",
+    },
   },
 };
 
-function getNavIcon(href: string) {
-  switch (href) {
-    case "/":
-      return <Home className="h-5 w-5" />;
-    case "/listings":
-    case "/marketplace":
-      return <ShoppingBag className="h-5 w-5" />;
-    case "/categories":
-      return <LayoutDashboard className="h-5 w-5" />;
-    case "/about":
-      return <Info className="h-5 w-5" />;
-    case "/contact":
-      return <Mail className="h-5 w-5" />;
-    default:
-      return <PackageIcon className="h-5 w-5" />;
-  }
-}
-
-interface NavLinkItemProps {
-  href: string;
-  label: string;
-  icon: React.ReactNode;
-  isActive: boolean;
-  index: number;
-  onClick: () => void;
-}
-
-function NavLinkItem({
-  href,
-  label,
-  icon,
-  isActive,
-  index,
-  onClick,
-}: NavLinkItemProps) {
-  return (
-    <motion.li custom={index} variants={itemVariants}>
-      <Link
-        href={href}
-        onClick={onClick}
-        className={cn(
-          "group relative flex items-center gap-3 overflow-hidden",
-          "rounded-xl border px-3.5 py-3",
-          "text-sm font-medium transition-all duration-200",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          isActive
-            ? "border-primary/20 bg-primary/10 text-primary"
-            : "border-transparent text-foreground hover:border-border hover:bg-muted/70"
-        )}
-        aria-current={isActive ? "page" : undefined}
-      >
-        {isActive && (
-          <motion.span
-            layoutId="mobile-navbar-active-indicator"
-            className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-primary"
-            transition={{ duration: 0.25, ease: "easeOut" }}
-            aria-hidden="true"
-          />
-        )}
-
-        <span
-          className={cn(
-            "flex size-5 shrink-0 items-center justify-center",
-            "transition-colors duration-200",
-            isActive
-              ? "text-primary"
-              : "text-muted-foreground group-hover:text-primary"
-          )}
-          aria-hidden="true"
-        >
-          {icon}
-        </span>
-
-        <span className="flex-1">{label}</span>
-
-        {isActive && (
-          <motion.span
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className="size-1.5 rounded-full bg-primary"
-            aria-hidden="true"
-          />
-        )}
-      </Link>
-    </motion.li>
-  );
-}
-
-interface UserMenuLinkProps {
-  href: string;
-  icon: React.ReactNode;
-  isActive?: boolean;
-  index: number;
-  onClick: () => void;
-  badge?: React.ReactNode;
-  children: React.ReactNode;
-}
-
+/* Reusable dashboard/account menu link */
 function UserMenuLink({
   href,
   icon,
@@ -201,7 +129,10 @@ function UserMenuLink({
   children,
 }: UserMenuLinkProps) {
   return (
-    <motion.li custom={index} variants={itemVariants}>
+    <motion.li
+      custom={index}
+      variants={itemVariants}
+    >
       <Link
         href={href}
         onClick={onClick}
@@ -219,7 +150,10 @@ function UserMenuLink({
           <motion.span
             layoutId="mobile-user-menu-active-indicator"
             className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-primary"
-            transition={{ duration: 0.25, ease: "easeOut" }}
+            transition={{
+              duration: 0.25,
+              ease: "easeOut",
+            }}
             aria-hidden="true"
           />
         )}
@@ -254,7 +188,12 @@ function UserMenuLink({
   );
 }
 
-function SellerStatusBadge({ status }: { status: string }) {
+/* Seller status badge */
+function SellerStatusBadge({
+  status,
+}: {
+  status: string;
+}) {
   const variants = {
     approved:
       "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
@@ -290,7 +229,6 @@ function SellerStatusBadge({ status }: { status: string }) {
 export function MobileMenu({
   isOpen,
   onClose,
-  navLinks,
   currentPath,
   isAuthenticated,
   isAuthPending,
@@ -300,8 +238,10 @@ export function MobileMenu({
 }: MobileMenuProps) {
   const router = useRouter();
   const pathname = usePathname();
+
   const activePath = pathname || currentPath;
   const currentYear = useCurrentYear();
+
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const exactOnlyRoutes = new Set([
@@ -314,8 +254,11 @@ export function MobileMenu({
 
   const checkIsActive = (href: string) => {
     if (!activePath) return false;
+
     if (activePath === href) return true;
+
     if (exactOnlyRoutes.has(href)) return false;
+
     return activePath.startsWith(`${href}/`);
   };
 
@@ -325,22 +268,29 @@ export function MobileMenu({
 
   const handleSignOut = async () => {
     if (isLoggingOut) return;
+
     setIsLoggingOut(true);
 
     try {
       const res = await authClient.signOut();
+
       if (res?.error) {
         toast.fromApiError(res.error, {
           fallback: "Couldn't sign you out. Please try again.",
         });
+
         return;
       }
+
       toast.success("Signed out successfully.");
+
       onClose();
+
       router.push("/");
       router.refresh();
     } catch (error) {
       console.error("Sign out failed:", error);
+
       toast.error("Couldn't sign you out. Please try again.");
     } finally {
       setIsLoggingOut(false);
@@ -349,29 +299,40 @@ export function MobileMenu({
 
   if (!isOpen) return null;
 
-  const isAdmin = canAccessAdminDashboard || user?.role === "admin";
+  const isAdmin =
+    canAccessAdminDashboard || user?.role === "admin";
+
   const isSeller = canAccessSellerDashboard;
+
   const profileHref = isSeller
     ? "/dashboard/seller/profile"
     : "/dashboard/user/profile";
 
   return (
-    <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Sheet
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
       <SheetContent
         id="mobile-menu"
         side="right"
         className={cn(
           "isolate w-full overflow-y-auto p-0 sm:max-w-sm",
-          "border-l border-border bg-background text-foreground",
+          "border-l border-border/70",
+          "bg-background/95 text-foreground backdrop-blur-2xl",
           "shadow-2xl shadow-black/10"
         )}
       >
+        {/* Top accent */}
         <div
           className="pointer-events-none sticky inset-x-0 top-0 z-20 h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent"
           aria-hidden="true"
         />
 
-        <div className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur-xl">
+        {/* Menu header */}
+        <div className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border/70 bg-background/85 px-4 backdrop-blur-2xl">
           <Link
             href="/"
             onClick={handleNavClick}
@@ -388,14 +349,17 @@ export function MobileMenu({
             onClick={onClose}
             className={cn(
               "flex size-10 items-center justify-center rounded-xl",
-              "border border-border bg-card text-muted-foreground",
+              "border border-border bg-card/80 text-muted-foreground",
               "transition-colors hover:border-primary/40",
               "hover:bg-primary/5 hover:text-primary",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             )}
             aria-label="Close menu"
           >
-            <X className="size-5" aria-hidden="true" />
+            <X
+              className="size-5"
+              aria-hidden="true"
+            />
           </motion.button>
         </div>
 
@@ -405,9 +369,10 @@ export function MobileMenu({
           variants={sheetVariants}
           className="space-y-6 p-4"
         >
+          {/* User profile */}
           {isAuthenticated && user && (
             <motion.div variants={userVariants}>
-              <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5 shadow-sm">
+              <div className="flex items-center gap-3.5 rounded-2xl border border-border/70 bg-card/75 p-3.5 shadow-sm backdrop-blur-xl">
                 <motion.div
                   whileHover={{ scale: 1.04 }}
                   className={cn(
@@ -425,7 +390,10 @@ export function MobileMenu({
                       sizes="44px"
                     />
                   ) : (
-                    <User className="size-5 text-primary" aria-hidden="true" />
+                    <User
+                      className="size-5 text-primary"
+                      aria-hidden="true"
+                    />
                   )}
 
                   {user.emailVerified && (
@@ -450,43 +418,33 @@ export function MobileMenu({
                       "user"}
                   </p>
 
-                  <SellerStatusBadge status={user.sellerStatus || "none"} />
+                  <SellerStatusBadge
+                    status={user.sellerStatus || "none"}
+                  />
                 </div>
               </div>
             </motion.div>
           )}
 
+          {/* Authentication loading */}
           {isAuthPending && (
             <motion.div variants={userVariants}>
               <Skeleton className="h-16 w-full rounded-2xl" />
             </motion.div>
           )}
 
-          <motion.nav variants={sectionVariants} aria-label="Main navigation">
-            <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Discover
-            </h3>
-
-            <motion.ul variants={sheetVariants} className="space-y-1" role="list">
-              {navLinks.map((link, index) => (
-                <NavLinkItem
-                  key={link.href}
-                  href={link.href}
-                  label={link.label}
-                  icon={getNavIcon(link.href)}
-                  isActive={checkIsActive(link.href)}
-                  index={index}
-                  onClick={handleNavClick}
-                />
-              ))}
-            </motion.ul>
-          </motion.nav>
-
+          {/* Authenticated user sections */}
           {isAuthenticated && user && (
-            <motion.div variants={userVariants} className="space-y-5">
-              {/* Seller & Buyer Workspace */}
+            <motion.div
+              variants={userVariants}
+              className="space-y-5"
+            >
+              {/* Seller and Buyer Workspace */}
               {!isAdmin && (
-                <motion.nav variants={sectionVariants} aria-label="Workspace menu">
+                <motion.nav
+                  variants={sectionVariants}
+                  aria-label="Workspace menu"
+                >
                   <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Workspace
                   </h3>
@@ -496,62 +454,80 @@ export function MobileMenu({
                     className="space-y-1"
                     role="list"
                   >
-                    {isSeller && (
+                    {isSeller ? (
                       <>
                         <UserMenuLink
                           href="/dashboard/seller"
-                          icon={<LayoutDashboard className="size-5" />}
-                          isActive={checkIsActive("/dashboard/seller")}
+                          icon={
+                            <LayoutDashboard className="size-5" />
+                          }
+                          isActive={checkIsActive(
+                            "/dashboard/seller"
+                          )}
                           index={0}
                           onClick={handleNavClick}
                         >
                           Seller Overview
                         </UserMenuLink>
+
                         <UserMenuLink
                           href="/dashboard/seller/listings"
                           icon={<PackageIcon className="size-5" />}
-                          isActive={checkIsActive("/dashboard/seller/listings")}
+                          isActive={checkIsActive(
+                            "/dashboard/seller/listings"
+                          )}
                           index={1}
                           onClick={handleNavClick}
                         >
                           My Listings
                         </UserMenuLink>
+
                         <UserMenuLink
                           href="/dashboard/seller/listings/create"
                           icon={<Plus className="size-5" />}
-                          isActive={checkIsActive("/dashboard/seller/listings/create")}
+                          isActive={checkIsActive(
+                            "/dashboard/seller/listings/create"
+                          )}
                           index={2}
                           onClick={handleNavClick}
                         >
                           Create Listing
                         </UserMenuLink>
+
                         <UserMenuLink
                           href="/dashboard/seller/sales"
                           icon={<ShoppingBag className="size-5" />}
-                          isActive={checkIsActive("/dashboard/seller/sales")}
+                          isActive={checkIsActive(
+                            "/dashboard/seller/sales"
+                          )}
                           index={3}
                           onClick={handleNavClick}
                         >
                           My Sales
                         </UserMenuLink>
+
                         <UserMenuLink
                           href="/dashboard/seller/purchases"
                           icon={<ShoppingBag className="size-5" />}
-                          isActive={checkIsActive("/dashboard/seller/purchases")}
+                          isActive={checkIsActive(
+                            "/dashboard/seller/purchases"
+                          )}
                           index={4}
                           onClick={handleNavClick}
                         >
                           My Purchases
                         </UserMenuLink>
                       </>
-                    )}
-
-                    {!isSeller && (
+                    ) : (
                       <>
                         <UserMenuLink
                           href="/dashboard/user"
-                          icon={<LayoutDashboard className="size-5" />}
-                          isActive={checkIsActive("/dashboard/user")}
+                          icon={
+                            <LayoutDashboard className="size-5" />
+                          }
+                          isActive={checkIsActive(
+                            "/dashboard/user"
+                          )}
                           index={0}
                           onClick={handleNavClick}
                         >
@@ -559,28 +535,37 @@ export function MobileMenu({
                             ? "Overview (Pending)"
                             : "Overview"}
                         </UserMenuLink>
+
                         <UserMenuLink
                           href="/dashboard/user/orders"
                           icon={<PackageIcon className="size-5" />}
-                          isActive={checkIsActive("/dashboard/user/orders")}
+                          isActive={checkIsActive(
+                            "/dashboard/user/orders"
+                          )}
                           index={1}
                           onClick={handleNavClick}
                         >
                           My Orders
                         </UserMenuLink>
+
                         <UserMenuLink
                           href="/dashboard/user/wishlist"
                           icon={<Heart className="size-5" />}
-                          isActive={checkIsActive("/dashboard/user/wishlist")}
+                          isActive={checkIsActive(
+                            "/dashboard/user/wishlist"
+                          )}
                           index={2}
                           onClick={handleNavClick}
                         >
                           Wishlist
                         </UserMenuLink>
+
                         <UserMenuLink
                           href="/dashboard/user/reviews"
                           icon={<Star className="size-5" />}
-                          isActive={checkIsActive("/dashboard/user/reviews")}
+                          isActive={checkIsActive(
+                            "/dashboard/user/reviews"
+                          )}
                           index={3}
                           onClick={handleNavClick}
                         >
@@ -594,7 +579,10 @@ export function MobileMenu({
 
               {/* Account section */}
               {!isAdmin && (
-                <motion.nav variants={sectionVariants} aria-label="Account menu">
+                <motion.nav
+                  variants={sectionVariants}
+                  aria-label="Account menu"
+                >
                   <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Account
                   </h3>
@@ -609,16 +597,21 @@ export function MobileMenu({
                         <UserMenuLink
                           href="/dashboard/user/payments"
                           icon={<CreditCard className="size-5" />}
-                          isActive={checkIsActive("/dashboard/user/payments")}
+                          isActive={checkIsActive(
+                            "/dashboard/user/payments"
+                          )}
                           index={0}
                           onClick={handleNavClick}
                         >
                           Payments
                         </UserMenuLink>
+
                         <UserMenuLink
                           href="/dashboard/user/become-seller"
                           icon={<Store className="size-5" />}
-                          isActive={checkIsActive("/dashboard/user/become-seller")}
+                          isActive={checkIsActive(
+                            "/dashboard/user/become-seller"
+                          )}
                           index={1}
                           onClick={handleNavClick}
                         >
@@ -640,9 +633,12 @@ export function MobileMenu({
                 </motion.nav>
               )}
 
-              {/* Admin links (all Sidebar admin routes synced) */}
+              {/* Admin navigation */}
               {isAdmin && (
-                <motion.nav variants={sectionVariants} aria-label="Admin menu">
+                <motion.nav
+                  variants={sectionVariants}
+                  aria-label="Admin menu"
+                >
                   <h3 className="mb-2 px-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Administration
                   </h3>
@@ -665,7 +661,9 @@ export function MobileMenu({
                     <UserMenuLink
                       href="/dashboard/admin/users"
                       icon={<User className="size-5" />}
-                      isActive={checkIsActive("/dashboard/admin/users")}
+                      isActive={checkIsActive(
+                        "/dashboard/admin/users"
+                      )}
                       index={1}
                       onClick={handleNavClick}
                     >
@@ -675,7 +673,9 @@ export function MobileMenu({
                     <UserMenuLink
                       href="/dashboard/admin/sellers"
                       icon={<Store className="size-5" />}
-                      isActive={checkIsActive("/dashboard/admin/sellers")}
+                      isActive={checkIsActive(
+                        "/dashboard/admin/sellers"
+                      )}
                       index={2}
                       onClick={handleNavClick}
                     >
@@ -685,7 +685,9 @@ export function MobileMenu({
                     <UserMenuLink
                       href="/dashboard/admin/listings"
                       icon={<PackageIcon className="size-5" />}
-                      isActive={checkIsActive("/dashboard/admin/listings")}
+                      isActive={checkIsActive(
+                        "/dashboard/admin/listings"
+                      )}
                       index={3}
                       onClick={handleNavClick}
                     >
@@ -695,7 +697,9 @@ export function MobileMenu({
                     <UserMenuLink
                       href="/dashboard/admin/categories"
                       icon={<Tags className="size-5" />}
-                      isActive={checkIsActive("/dashboard/admin/categories")}
+                      isActive={checkIsActive(
+                        "/dashboard/admin/categories"
+                      )}
                       index={4}
                       onClick={handleNavClick}
                     >
@@ -705,7 +709,9 @@ export function MobileMenu({
                     <UserMenuLink
                       href="/dashboard/admin/orders"
                       icon={<ShoppingBag className="size-5" />}
-                      isActive={checkIsActive("/dashboard/admin/orders")}
+                      isActive={checkIsActive(
+                        "/dashboard/admin/orders"
+                      )}
                       index={5}
                       onClick={handleNavClick}
                     >
@@ -715,7 +721,9 @@ export function MobileMenu({
                     <UserMenuLink
                       href="/dashboard/admin/transactions"
                       icon={<CreditCard className="size-5" />}
-                      isActive={checkIsActive("/dashboard/admin/transactions")}
+                      isActive={checkIsActive(
+                        "/dashboard/admin/transactions"
+                      )}
                       index={6}
                       onClick={handleNavClick}
                     >
@@ -725,7 +733,9 @@ export function MobileMenu({
                     <UserMenuLink
                       href="/dashboard/admin/reviews"
                       icon={<Star className="size-5" />}
-                      isActive={checkIsActive("/dashboard/admin/reviews")}
+                      isActive={checkIsActive(
+                        "/dashboard/admin/reviews"
+                      )}
                       index={7}
                       onClick={handleNavClick}
                     >
@@ -735,6 +745,7 @@ export function MobileMenu({
                 </motion.nav>
               )}
 
+              {/* Sign out */}
               <motion.div variants={sectionVariants}>
                 <motion.button
                   type="button"
@@ -748,16 +759,26 @@ export function MobileMenu({
                     "px-3.5 py-3 text-sm font-medium text-destructive",
                     "transition-colors hover:bg-destructive/10",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/40",
-                    isLoggingOut && "pointer-events-none opacity-60"
+                    isLoggingOut &&
+                    "pointer-events-none opacity-60"
                   )}
                 >
-                  <LogOut className="size-5" aria-hidden="true" />
-                  <span>{isLoggingOut ? "Signing out..." : "Sign out"}</span>
+                  <LogOut
+                    className="size-5"
+                    aria-hidden="true"
+                  />
+
+                  <span>
+                    {isLoggingOut
+                      ? "Signing out..."
+                      : "Sign out"}
+                  </span>
                 </motion.button>
               </motion.div>
             </motion.div>
           )}
 
+          {/* Guest actions */}
           {!isAuthenticated && !isAuthPending && (
             <motion.div variants={userVariants}>
               <div className="space-y-2.5">
@@ -778,7 +799,11 @@ export function MobileMenu({
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   )}
                 >
-                  <LogIn className="size-4" aria-hidden="true" />
+                  <LogIn
+                    className="size-4"
+                    aria-hidden="true"
+                  />
+
                   <span>Sign in</span>
                 </motion.button>
 
@@ -792,13 +817,17 @@ export function MobileMenu({
                   }}
                   className={cn(
                     "flex w-full items-center justify-center gap-2.5",
-                    "rounded-xl border border-border bg-card px-4 py-3",
+                    "rounded-xl border border-border bg-card/80 px-4 py-3",
                     "text-sm font-semibold text-foreground",
                     "transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   )}
                 >
-                  <User className="size-4" aria-hidden="true" />
+                  <User
+                    className="size-4"
+                    aria-hidden="true"
+                  />
+
                   <span>Create account</span>
                 </motion.button>
               </div>
@@ -824,15 +853,20 @@ export function MobileMenu({
             </motion.div>
           )}
 
+          {/* Authentication skeleton */}
           {isAuthPending && (
-            <motion.div variants={userVariants} className="space-y-3">
+            <motion.div
+              variants={userVariants}
+              className="space-y-3"
+            >
               <Skeleton className="h-10 w-full rounded-xl" />
               <Skeleton className="h-10 w-full rounded-xl" />
             </motion.div>
           )}
         </motion.div>
 
-        <div className="border-t border-border bg-card/70 p-4">
+        {/* Footer */}
+        <div className="border-t border-border/70 bg-card/60 p-4 backdrop-blur-xl">
           <p className="text-center text-xs text-muted-foreground">
             © {currentYear} Bechedaw, Inc. All rights reserved.
           </p>

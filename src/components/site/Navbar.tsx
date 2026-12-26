@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -14,7 +13,17 @@ import { motion, AnimatePresence, MotionConfig } from "motion/react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, Sun, Moon } from "lucide-react";
+import {
+  Menu,
+  X,
+  Sun,
+  Moon,
+  Home,
+  ShoppingBag,
+  Tags,
+  Info,
+  Mail,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -33,6 +42,34 @@ const NAV_LINKS = [
   { href: "/contact", label: "Contact" },
 ] as const;
 
+const MOBILE_NAV_LINKS = [
+  {
+    href: "/",
+    label: "Home",
+    icon: Home,
+  },
+  {
+    href: "/listings",
+    label: "Browse",
+    icon: ShoppingBag,
+  },
+  {
+    href: "/#categories",
+    label: "Categories",
+    icon: Tags,
+  },
+  {
+    href: "/about",
+    label: "About",
+    icon: Info,
+  },
+  {
+    href: "/contact",
+    label: "Contact",
+    icon: Mail,
+  },
+] as const;
+
 const DESKTOP_QUERY = "(min-width: 768px)";
 const HASH_CHANGE_EVENT = "bechedaw:hashchange";
 
@@ -48,22 +85,61 @@ function useHasHydrated() {
   );
 }
 
+/* Desktop viewport subscription */
 function subscribeDesktop(onChange: () => void) {
   const media = window.matchMedia(DESKTOP_QUERY);
 
   media.addEventListener("change", onChange);
 
-  return () => media.removeEventListener("change", onChange);
+  return () => {
+    media.removeEventListener("change", onChange);
+  };
+}
+
+function getDesktopSnapshot() {
+  return window.matchMedia(DESKTOP_QUERY).matches;
+}
+
+function getDesktopServerSnapshot() {
+  return false;
 }
 
 function useIsDesktop() {
   return useSyncExternalStore(
     subscribeDesktop,
-    () => window.matchMedia(DESKTOP_QUERY).matches,
-    () => false
+    getDesktopSnapshot,
+    getDesktopServerSnapshot
   );
 }
 
+/* Scroll subscription - avoids setState inside an effect */
+function subscribeScroll(onChange: () => void) {
+  window.addEventListener("scroll", onChange, {
+    passive: true,
+  });
+
+  return () => {
+    window.removeEventListener("scroll", onChange);
+  };
+}
+
+function getScrollSnapshot() {
+  return window.scrollY > 10;
+}
+
+function getScrollServerSnapshot() {
+  return false;
+}
+
+function useIsScrolled() {
+  return useSyncExternalStore(
+    subscribeScroll,
+    getScrollSnapshot,
+    getScrollServerSnapshot
+  );
+}
+
+/* URL hash subscription */
 function subscribeHash(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
   window.addEventListener("popstate", onChange);
@@ -95,7 +171,6 @@ type MobileMenuRouteProps = Omit<
 
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
-
   const mounted = useHasHydrated();
 
   if (!mounted) {
@@ -143,7 +218,12 @@ function ThemeToggle() {
   );
 }
 
-function NavLinkList({ currentPath }: { currentPath: string | null }) {
+/* Desktop navigation links */
+function NavLinkList({
+  currentPath,
+}: {
+  currentPath: string | null;
+}) {
   const currentHash = useSyncExternalStore(
     subscribeHash,
     getHashSnapshot,
@@ -248,6 +328,141 @@ function CurrentPathNavLinks() {
   return <NavLinkList currentPath={pathname} />;
 }
 
+/* Fixed mobile bottom navigation */
+function MobileBottomNavigation() {
+  const pathname = usePathname();
+
+  const currentHash = useSyncExternalStore(
+    subscribeHash,
+    getHashSnapshot,
+    getServerHashSnapshot
+  );
+
+  const handleLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) => {
+    if (href === "/#categories" && pathname === "/") {
+      const target = document.getElementById("categories");
+
+      if (target) {
+        e.preventDefault();
+
+        if (window.location.hash !== "#categories") {
+          window.history.pushState(null, "", "/#categories");
+          notifyHashChange();
+        }
+
+        target.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }
+    }
+
+    if (
+      href === "/" &&
+      pathname === "/" &&
+      currentHash === "#categories"
+    ) {
+      e.preventDefault();
+
+      window.history.pushState(null, "", "/");
+      notifyHashChange();
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+    }
+  };
+
+  return (
+    <motion.nav
+      initial={{ y: 80, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{
+        duration: 0.35,
+        ease: "easeOut",
+      }}
+      aria-label="Mobile navigation"
+      data-mobile-bottom-nav
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-40 md:hidden",
+        "border-t border-border/70",
+        "bg-background/90 backdrop-blur-2xl",
+        "supports-[backdrop-filter]:bg-background/75",
+        "shadow-[0_-8px_30px_-18px_rgba(0,0,0,0.25)]"
+      )}
+      style={{
+        paddingBottom: "env(safe-area-inset-bottom)",
+      }}
+    >
+      <div className="grid h-16 grid-cols-5">
+        {MOBILE_NAV_LINKS.map((link) => {
+          const Icon = link.icon;
+
+          const isActive =
+            link.href === "/"
+              ? pathname === "/" && currentHash !== "#categories"
+              : link.href === "/#categories"
+                ? pathname === "/" && currentHash === "#categories"
+                : pathname === link.href ||
+                pathname?.startsWith(`${link.href}/`);
+
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              onClick={(e) => handleLinkClick(e, link.href)}
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
+                "relative flex min-w-0 flex-col items-center justify-center",
+                "gap-1 px-1 py-2",
+                "transition-colors duration-200",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
+                isActive
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-primary"
+              )}
+            >
+              {isActive && (
+                <motion.span
+                  layoutId="mobile-bottom-nav-indicator"
+                  className="absolute inset-x-5 top-0 h-0.5 rounded-b-full bg-primary"
+                  transition={{
+                    duration: 0.25,
+                    ease: "easeOut",
+                  }}
+                />
+              )}
+
+              <Icon
+                className={cn(
+                  "size-[19px] shrink-0 transition-transform duration-200",
+                  isActive && "scale-110"
+                )}
+                strokeWidth={isActive ? 2.4 : 1.8}
+                aria-hidden="true"
+              />
+
+              <span
+                className={cn(
+                  "max-w-full truncate text-[10px] leading-none",
+                  isActive ? "font-semibold" : "font-medium"
+                )}
+              >
+                {link.label}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </motion.nav>
+  );
+}
+
+/* Mobile menu route handling */
 function MobileMenuRoute(props: MobileMenuRouteProps) {
   const pathname = usePathname();
   const previousPathname = useRef(pathname);
@@ -276,13 +491,11 @@ export function Navbar() {
 
   const hasHydrated = useHasHydrated();
 
-  const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const isDesktop = useIsDesktop();
+  const isScrolled = useIsScrolled();
 
-  // Auth state becomes available to the UI only after hydration
-  // and after BetterAuth finishes resolving the session.
   const isAuthReady = hasHydrated && !isPending;
 
   const effectiveIsAuthenticated =
@@ -300,33 +513,26 @@ export function Navbar() {
     <NotificationBell className="size-10 shrink-0 border border-border bg-card" />
   ) : null;
 
-  const handleScroll = useCallback(() => {
-    setIsScrolled(window.scrollY > 10);
-  }, []);
-
-  useEffect(() => {
-    window.addEventListener("scroll", handleScroll, {
-      passive: true,
-    });
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, [handleScroll]);
-
   const handleSearch = useCallback(
     (query: string) => {
-      if (query.trim()) {
+      const trimmedQuery = query.trim();
+
+      if (trimmedQuery) {
         router.push(
-          `/listings?query=${encodeURIComponent(query.trim())}`
+          `/listings?query=${encodeURIComponent(trimmedQuery)}`
         );
       }
     },
     [router]
   );
 
+  const closeMobileMenu = useCallback(() => {
+    setIsMobileMenuOpen(false);
+  }, []);
+
   return (
     <MotionConfig reducedMotion="user">
+      {/* Top Navbar */}
       <motion.header
         initial={{ y: -60, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -343,6 +549,7 @@ export function Navbar() {
           className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8"
           aria-label="Main navigation"
         >
+          {/* Logo */}
           <div className="shrink-0">
             <Link
               href="/"
@@ -353,8 +560,11 @@ export function Navbar() {
             </Link>
           </div>
 
+          {/* Desktop Navigation */}
           <div className="hidden items-center gap-4 md:flex lg:gap-5">
-            <Suspense fallback={<NavLinkList currentPath={null} />}>
+            <Suspense
+              fallback={<NavLinkList currentPath={null} />}
+            >
               <CurrentPathNavLinks />
             </Suspense>
 
@@ -384,6 +594,7 @@ export function Navbar() {
             </motion.div>
           </div>
 
+          {/* Mobile Header Actions */}
           <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 md:hidden">
             <SearchBar
               placeholder="Search..."
@@ -395,21 +606,38 @@ export function Navbar() {
 
             {!isDesktop && bell}
 
+            {/* Hamburger button */}
             <Button
               variant="outline"
               size="icon"
               className="size-10 shrink-0 rounded-xl border-border bg-card text-foreground hover:bg-accent"
-              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-              aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+              onClick={() =>
+                setIsMobileMenuOpen((prev) => !prev)
+              }
+              aria-label={
+                isMobileMenuOpen ? "Close menu" : "Open menu"
+              }
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-menu"
             >
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
                   key={isMobileMenuOpen ? "close" : "menu"}
-                  initial={{ opacity: 0, rotate: -45, scale: 0.7 }}
-                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                  exit={{ opacity: 0, rotate: 45, scale: 0.7 }}
+                  initial={{
+                    opacity: 0,
+                    rotate: -45,
+                    scale: 0.7,
+                  }}
+                  animate={{
+                    opacity: 1,
+                    rotate: 0,
+                    scale: 1,
+                  }}
+                  exit={{
+                    opacity: 0,
+                    rotate: 45,
+                    scale: 0.7,
+                  }}
                   transition={{ duration: 0.15 }}
                 >
                   {isMobileMenuOpen ? (
@@ -422,11 +650,11 @@ export function Navbar() {
             </Button>
           </div>
 
+          {/* Hamburger Sheet */}
           <Suspense fallback={null}>
             <MobileMenuRoute
               isOpen={isMobileMenuOpen}
-              onClose={() => setIsMobileMenuOpen(false)}
-              navLinks={NAV_LINKS}
+              onClose={closeMobileMenu}
               isAuthenticated={effectiveIsAuthenticated}
               isAuthPending={!isAuthReady}
               user={effectiveUser}
@@ -440,6 +668,11 @@ export function Navbar() {
           </Suspense>
         </nav>
       </motion.header>
+
+      {/* Fixed Mobile Bottom Navigation */}
+      <Suspense fallback={null}>
+        <MobileBottomNavigation />
+      </Suspense>
     </MotionConfig>
   );
 }

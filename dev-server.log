@@ -11,3 +11,4 @@
 - Cache Components enabled
 - Partial Prefetching enabled
 
+ GET / 200 in 1480ms (next.js: 206ms, application-code: 1274ms)
