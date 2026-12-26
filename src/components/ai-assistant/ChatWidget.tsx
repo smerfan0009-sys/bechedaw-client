@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type MouseEvent,
 } from "react";
 import Link from "next/link";
 import {
@@ -152,6 +153,7 @@ function TypingText({
 
     const step = Math.max(1, Math.ceil(total / 130));
 
+    // Browser window.setTimeout returns a number.
     const timer = window.setTimeout(() => {
       setCount((current) => Math.min(current + step, total));
     }, 18);
@@ -779,10 +781,16 @@ export const ChatWidget = () => {
   const launcherX = useMotionValue(0);
   const launcherY = useMotionValue(0);
 
-  /**
-   * Snap launcher to the left and keep it inside the
-   * visible viewport with a safe bottom distance.
-   */
+  // Prevent a drag-release click from opening the chat.
+  const didDragRef = useRef(false);
+
+  // Browser timer IDs are numbers.
+  const dragClickResetRef = useRef<number | null>(null);
+
+  /* ---------------------------------------------------------------- */
+  /* Safe Launcher Position                                           */
+  /* ---------------------------------------------------------------- */
+
   const snapLauncherToSafePosition = useCallback(() => {
     const launcher = launcherRef.current;
 
@@ -796,33 +804,97 @@ export const ChatWidget = () => {
         "(max-width: 639px)",
       ).matches;
 
-      // Keep the launcher away from the bottom navigation/footer.
-      const bottomSafeSpace = isMobile ? 88 : 80;
+      // Keep enough space for mobile navigation and desktop controls.
+      const bottomSafeSpace = isMobile ? 112 : 96;
 
-      // Small top spacing.
-      const topSafeSpace = 16;
+      // Keep the launcher away from the upper part of the viewport.
+      const topSafeSpace = Math.max(
+        96,
+        viewportHeight * 0.22,
+      );
 
-      // Correct the vertical position if it is too high.
-      if (rect.top < topSafeSpace) {
-        targetY += topSafeSpace - rect.top;
-      }
+      const maximumTop = Math.max(
+        16,
+        viewportHeight - bottomSafeSpace - rect.height,
+      );
 
-      // Correct the vertical position if it is too low.
-      const maximumBottom = viewportHeight - bottomSafeSpace;
+      // Handles small viewport heights safely.
+      const minimumTop = Math.min(
+        topSafeSpace,
+        maximumTop,
+      );
 
-      if (rect.bottom > maximumBottom) {
-        targetY += maximumBottom - rect.bottom;
-      }
+      const boundedTop = Math.min(
+        Math.max(rect.top, minimumTop),
+        maximumTop,
+      );
+
+      targetY += boundedTop - rect.top;
     }
 
-    // Always return to the original left position.
+    // Always return horizontally to the left.
     animate(launcherX, 0, spring);
 
-    // Keep the launcher within the safe vertical area.
+    // Retain the vertical position within the safe range.
     animate(launcherY, targetY, spring);
   }, [launcherX, launcherY]);
 
-  // Optimistically show the user's message while awaiting the hook.
+  /* ---------------------------------------------------------------- */
+  /* Drag Click Protection                                            */
+  /* ---------------------------------------------------------------- */
+
+  const handleDragStart = useCallback(() => {
+    didDragRef.current = true;
+
+    if (dragClickResetRef.current !== null) {
+      window.clearTimeout(dragClickResetRef.current);
+      dragClickResetRef.current = null;
+    }
+  }, []);
+
+  const handleDragEnd = useCallback(() => {
+    snapLauncherToSafePosition();
+
+    // Catch synthetic click events dispatched after a drag.
+    dragClickResetRef.current = window.setTimeout(() => {
+      didDragRef.current = false;
+      dragClickResetRef.current = null;
+    }, 350);
+  }, [snapLauncherToSafePosition]);
+
+  const handleLauncherClick = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      if (didDragRef.current) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        didDragRef.current = false;
+
+        if (dragClickResetRef.current !== null) {
+          window.clearTimeout(dragClickResetRef.current);
+          dragClickResetRef.current = null;
+        }
+
+        return;
+      }
+
+      setIsOpen(true);
+    },
+    [setIsOpen],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (dragClickResetRef.current !== null) {
+        window.clearTimeout(dragClickResetRef.current);
+      }
+    };
+  }, []);
+
+  /* ---------------------------------------------------------------- */
+  /* Optimistic Message                                               */
+  /* ---------------------------------------------------------------- */
+
   const [sending, setSending] = useState<{
     text: string;
     before: number;
@@ -870,13 +942,17 @@ export const ChatWidget = () => {
       }
       : null;
 
+  /* ---------------------------------------------------------------- */
+  /* Render                                                           */
+  /* ---------------------------------------------------------------- */
+
   return (
     <MotionConfig reducedMotion="user">
-      {/* Full-screen drag boundary */}
+      {/* Constrained drag boundary */}
       <div
         ref={dragAreaRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[69]"
+        className="pointer-events-none fixed inset-x-0 top-[max(96px,22vh)] bottom-[calc(env(safe-area-inset-bottom)+7rem)] z-[69] sm:bottom-24"
       />
 
       {/* Floating launcher */}
@@ -888,20 +964,21 @@ export const ChatWidget = () => {
             type="button"
             drag
             dragConstraints={dragAreaRef}
-            dragElastic={0.04}
+            dragElastic={0.03}
             dragMomentum={false}
             style={{
               x: launcherX,
               y: launcherY,
               touchAction: "none",
             }}
-            onDragEnd={snapLauncherToSafePosition}
-            onClick={() => setIsOpen(true)}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            onClick={handleLauncherClick}
             aria-label="Open Bechedaw Assistant. Drag to move."
-            title="Drag to move the assistant"
+            title="Click to chat or drag to reposition"
             initial={{
               opacity: 0,
-              scale: 0.7,
+              scale: 0.85,
             }}
             animate={{
               opacity: 1,
@@ -909,21 +986,25 @@ export const ChatWidget = () => {
             }}
             exit={{
               opacity: 0,
-              scale: 0.7,
+              scale: 0.85,
             }}
             whileHover={{
               scale: 1.03,
             }}
             whileTap={{
-              scale: 0.93,
+              scale: 0.97,
             }}
             whileDrag={{
-              scale: 1.06,
+              scale: 1.04,
             }}
             transition={spring}
-            className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] left-4 z-[70] flex size-14 cursor-grab touch-none items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground shadow-xl shadow-primary/30 active:cursor-grabbing sm:bottom-20 sm:left-6 sm:w-auto sm:px-5"
+            className="fixed bottom-[calc(env(safe-area-inset-bottom)+7rem)] left-4 z-[70] flex size-14 cursor-grab touch-none items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground shadow-xl shadow-primary/25 active:cursor-grabbing sm:bottom-24 sm:left-6 sm:w-auto sm:px-5"
           >
-            <span className="absolute inset-0 -z-10 rounded-full bg-primary opacity-25 motion-safe:animate-ping [animation-iteration-count:3]" />
+            {/* Static ring instead of repeated blinking animation */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full border border-white/15"
+            />
 
             <MessageCircle className="size-6 sm:size-5" />
 
