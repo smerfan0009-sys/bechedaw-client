@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -8,6 +9,7 @@ import {
 } from "react";
 import Link from "next/link";
 import {
+  animate,
   AnimatePresence,
   MotionConfig,
   motion,
@@ -194,7 +196,8 @@ function ListingCard({
       transition={{
         delay: 0.12 + index * 0.06,
       }}
-      whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.985 }}
+      whileHover={{ scale: 1.04 }}
+      whileTap={{ scale: 0.985 }}
     >
       <Link
         href={`/listings/${listing.id}`}
@@ -263,8 +266,8 @@ function MessageStatus({ status }: { status: Status }) {
       animate={{ opacity: 1, scale: 1 }}
       style={{ originX: 1 }}
       className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${status === "failed"
-        ? "text-destructive"
-        : "text-muted-foreground"
+          ? "text-destructive"
+          : "text-muted-foreground"
         }`}
     >
       <Icon className="size-3" />
@@ -323,8 +326,8 @@ function MessageBubble({
 
         <div
           className={`min-w-0 max-w-[88%] rounded-2xl px-3 py-2.5 sm:max-w-[85%] sm:px-4 sm:py-3 ${isUser
-            ? "rounded-br-sm bg-primary text-primary-foreground"
-            : "rounded-bl-sm bg-muted/60 text-foreground"
+              ? "rounded-br-sm bg-primary text-primary-foreground"
+              : "rounded-bl-sm bg-muted/60 text-foreground"
             }`}
         >
           <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed sm:text-sm">
@@ -648,9 +651,7 @@ function ChatPanel({
                     }}
                     whileTap={{ scale: 0.96 }}
                     disabled={loading}
-                    onClick={() =>
-                      onQuickPrompt(prompt)
-                    }
+                    onClick={() => onQuickPrompt(prompt)}
                     className="max-w-full rounded-full border border-border px-3 py-1.5 text-left text-[10px] font-medium leading-relaxed text-muted-foreground transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary disabled:opacity-50 sm:px-4 sm:py-2 sm:text-xs"
                   >
                     {prompt}
@@ -754,8 +755,7 @@ export const ChatWidget = () => {
     handleQuickPrompt,
   } = useAssistant();
 
-  // Keep already-typed replies remembered when the panel closes.
-  // Keep already-typed replies remembered when the panel closes.
+  // Remember already-typed replies when the panel closes.
   const [typedIds, setTypedIds] = useState<Set<string>>(
     () => new Set<string>(),
   );
@@ -771,12 +771,19 @@ export const ChatWidget = () => {
     });
   }, []);
 
-  // Drag area: keeps the launcher inside the visible screen.
+  // Drag area keeps the launcher inside the visible screen.
   const dragAreaRef = useRef<HTMLDivElement>(null);
 
-  // Motion values remain alive when the chat panel opens and closes.
+  // Motion values remain alive when the chat opens and closes.
   const launcherX = useMotionValue(0);
   const launcherY = useMotionValue(0);
+
+  // Return the launcher to its original left position after dragging.
+  const snapLauncherToLeft = useCallback(() => {
+    animate(launcherX, 0, {
+      ...spring,
+    });
+  }, [launcherX]);
 
   // Optimistically show the user's message while awaiting the hook.
   const [sending, setSending] = useState<{
@@ -850,6 +857,7 @@ export const ChatWidget = () => {
               y: launcherY,
               touchAction: "none",
             }}
+            onDragEnd={snapLauncherToLeft}
             onClick={() => setIsOpen(true)}
             aria-label="Open Bechedaw Assistant. Drag to move."
             title="Drag to move the assistant"
@@ -866,7 +874,7 @@ export const ChatWidget = () => {
               scale: 0.7,
             }}
             whileHover={{
-              y: -3,
+              scale: 1.03,
             }}
             whileTap={{
               scale: 0.93,
