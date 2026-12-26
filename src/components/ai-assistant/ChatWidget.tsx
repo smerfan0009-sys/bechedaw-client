@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useMemo,
   type MouseEvent,
 } from "react";
 import Link from "next/link";
@@ -19,12 +20,11 @@ import {
 import {
   AlertCircle,
   ArrowRight,
+  Bot,
   Check,
   CheckCheck,
-  GripVertical,
   ImageIcon,
   Loader2,
-  MessageCircle,
   Send,
   Sparkles,
   X,
@@ -79,8 +79,12 @@ const spring = {
 
 function Avatar() {
   return (
-    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary sm:size-9">
-      <Sparkles className="size-4" />
+    <div className="relative flex size-8 shrink-0 items-center justify-center rounded-xl border border-primary/10 bg-gradient-to-br from-primary/15 via-primary/10 to-transparent text-primary shadow-sm sm:size-9">
+      <Bot className="size-[18px] sm:size-5" strokeWidth={1.9} />
+      <span
+        aria-hidden="true"
+        className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-emerald-500 ring-2 ring-background"
+      />
     </div>
   );
 }
@@ -137,7 +141,7 @@ function TypingText({
 }) {
   const reduceMotion = useReducedMotion();
 
-  const characters = splitText(text);
+  const characters = useMemo(() => splitText(text), [text]);
   const total = characters.length;
 
   const [count, setCount] = useState(0);
@@ -194,12 +198,12 @@ function ListingCard({
       transition={{
         delay: 0.12 + index * 0.06,
       }}
-      whileHover={{ scale: 1.03 }}
-      whileTap={{ scale: 0.985 }}
+      whileHover={{ y: -2 }}
+      whileTap={{ scale: 0.99 }}
     >
       <Link
         href={`/listings/${listing.id}`}
-        className="group flex min-w-0 items-center gap-2 rounded-xl border border-border bg-card p-2 text-foreground transition-colors hover:border-primary/50 sm:gap-3"
+        className="group flex min-w-0 items-center gap-2 rounded-xl border border-border/80 bg-background/80 p-2 text-foreground shadow-sm transition-colors hover:border-primary/50 hover:bg-card sm:gap-3"
       >
         {listing.imageUrl ? (
           <img
@@ -264,8 +268,8 @@ function MessageStatus({ status }: { status: Status }) {
       animate={{ opacity: 1, scale: 1 }}
       style={{ originX: 1 }}
       className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${status === "failed"
-          ? "text-destructive"
-          : "text-muted-foreground"
+        ? "text-destructive"
+        : "text-muted-foreground"
         }`}
     >
       <Icon className="size-3" />
@@ -324,8 +328,8 @@ function MessageBubble({
 
         <div
           className={`min-w-0 max-w-[88%] rounded-2xl px-3 py-2.5 sm:max-w-[85%] sm:px-4 sm:py-3 ${isUser
-              ? "rounded-br-sm bg-primary text-primary-foreground"
-              : "rounded-bl-sm bg-muted/60 text-foreground"
+            ? "rounded-br-sm bg-primary text-primary-foreground shadow-sm shadow-primary/10"
+            : "rounded-bl-sm border border-border/70 bg-card/85 text-foreground shadow-sm backdrop-blur-sm"
             }`}
         >
           <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed sm:text-sm">
@@ -366,26 +370,44 @@ function MessageBubble({
 
 function ChatInput({ onSend, isLoading }: ChatInputProps) {
   const [input, setInput] = useState("");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const submittingRef = useRef(false);
 
   const submit = async () => {
     const message = input.trim();
 
-    if (!message || isLoading) return;
+    if (!message || isLoading || submittingRef.current) return;
 
+    submittingRef.current = true;
     setInput("");
+
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "40px";
+    }
 
     try {
       await onSend(message);
     } catch {
-      // The assistant hook handles API errors.
+      // Restore the message when the request rejects. The hook owns the error UI.
+      setInput((current) => current || message);
+    } finally {
+      submittingRef.current = false;
     }
   };
 
   return (
-    <div className="flex min-w-0 items-end gap-1.5 rounded-2xl border border-border bg-background p-1.5 transition-shadow focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10 sm:gap-2 sm:p-2">
+    <div className="flex min-w-0 items-end gap-1.5 rounded-[22px] border border-border/80 bg-background/90 p-1.5 shadow-sm transition-[border-color,box-shadow] focus-within:border-primary/60 focus-within:ring-4 focus-within:ring-primary/10 sm:gap-2 sm:p-2">
       <textarea
+        ref={textareaRef}
         value={input}
-        onChange={(event) => setInput(event.target.value)}
+        onChange={(event) => {
+          setInput(event.target.value);
+          event.currentTarget.style.height = "40px";
+          event.currentTarget.style.height = `${Math.min(
+            event.currentTarget.scrollHeight,
+            112,
+          )}px`;
+        }}
         onKeyDown={(event) => {
           if (
             event.key === "Enter" &&
@@ -399,21 +421,22 @@ function ChatInput({ onSend, isLoading }: ChatInputProps) {
         placeholder="Ask me anything..."
         rows={1}
         aria-label="Message Bechedaw Assistant"
-        className="field-sizing-content max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base leading-relaxed outline-none placeholder:text-muted-foreground sm:text-sm"
+        className="min-h-10 max-h-28 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-2 py-2 text-base leading-relaxed outline-none placeholder:text-muted-foreground sm:text-sm"
+        style={{ height: 40 }}
       />
 
       <motion.button
         type="button"
-        whileTap={{ scale: 0.88 }}
+        whileTap={{ scale: 0.92 }}
         onClick={() => void submit()}
         disabled={!input.trim() || isLoading}
         aria-label="Send message"
-        className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+        className="flex size-10 shrink-0 items-center justify-center rounded-[15px] bg-gradient-to-br from-primary to-primary/85 text-primary-foreground shadow-md shadow-primary/15 transition-[opacity,transform] disabled:cursor-not-allowed disabled:opacity-40"
       >
         {isLoading ? (
-          <Loader2 className="size-5 animate-spin" />
+          <Loader2 className="size-[18px] animate-spin" />
         ) : (
-          <Send className="size-5" />
+          <Send className="size-[18px]" strokeWidth={2.1} />
         )}
       </motion.button>
     </div>
@@ -432,7 +455,7 @@ type ChatPanelProps = {
   error: string | null;
   onClose: () => void;
   sendMessage: (message: string) => void | Promise<void>;
-  onQuickPrompt: (message: string) => void;
+  onQuickPrompt: (message: string) => void | Promise<void>;
   onTyped: (id: string) => void;
 };
 
@@ -467,7 +490,13 @@ function ChatPanel({
     const container = conversationRef.current;
     const content = contentRef.current;
 
-    if (!container || !content) return;
+    if (
+      !container ||
+      !content ||
+      typeof ResizeObserver === "undefined"
+    ) {
+      return;
+    }
 
     const observer = new ResizeObserver(() => {
       if (stickToBottom.current) {
@@ -489,7 +518,7 @@ function ChatPanel({
     if (container) {
       container.scrollTop = container.scrollHeight;
     }
-  }, [shown.length]);
+  }, [shown.length, last?.id]);
 
   /* Lock background scrolling on mobile only. */
   useEffect(() => {
@@ -538,40 +567,33 @@ function ChatPanel({
       exit={{ opacity: 0, y: 24, scale: 0.97 }}
       transition={spring}
       style={{ originX: 0, originY: 1 }}
-      className="fixed inset-0 z-[80] flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-card sm:inset-x-auto sm:bottom-6 sm:left-6 sm:top-auto sm:h-[min(680px,calc(100dvh-48px))] sm:w-[min(420px,calc(100vw-48px))] sm:rounded-3xl sm:border sm:border-border sm:shadow-2xl"
+      className="fixed inset-0 z-[80] flex h-[100dvh] min-h-0 flex-col overflow-hidden overscroll-none border-0 bg-background shadow-2xl sm:inset-x-auto sm:bottom-6 sm:left-6 sm:top-auto sm:h-[min(700px,calc(100dvh-48px))] sm:w-[min(430px,calc(100vw-48px))] sm:rounded-[28px] sm:border sm:border-border/80"
     >
       {/* Header */}
-      <header className="flex shrink-0 items-center justify-between gap-3 bg-primary px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-primary-foreground sm:px-4 sm:py-4">
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-          <motion.div
-            animate={
-              loading
-                ? { rotate: 360 }
-                : { rotate: 0 }
-            }
-            transition={
-              loading
-                ? {
-                  repeat: Infinity,
-                  duration: 2,
-                  ease: "linear",
-                }
-                : { duration: 0.2 }
-            }
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15 sm:size-10"
-          >
-            <Sparkles className="size-5" />
-          </motion.div>
+      <header className="relative isolate flex shrink-0 items-center justify-between gap-3 overflow-hidden bg-gradient-to-br from-primary via-primary to-primary/90 px-3 pb-3 pt-[max(0.85rem,env(safe-area-inset-top))] text-primary-foreground shadow-lg shadow-primary/10 sm:px-4 sm:py-4">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-14 size-36 rounded-full bg-white/10 blur-2xl"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-14 left-1/3 size-32 rounded-full bg-black/10 blur-2xl"
+        />
+
+        <div className="relative z-10 flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <div className="relative flex size-10 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15 shadow-inner backdrop-blur-sm sm:size-11">
+            <Bot className="size-[22px]" strokeWidth={1.8} />
+            <Sparkles className="absolute -right-1 -top-1 size-3.5 text-amber-200 drop-shadow-sm" />
+          </div>
 
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold sm:text-base">
+            <h2 className="truncate text-sm font-bold tracking-tight sm:text-base">
               Bechedaw Assistant
             </h2>
 
-            <p className="truncate text-[10px] text-primary-foreground/80 sm:text-xs">
-              {loading
-                ? "Typing..."
-                : "Your smart shopping companion"}
+            <p className="mt-0.5 flex items-center gap-1.5 truncate text-[10px] text-primary-foreground/75 sm:text-xs">
+              <span className="size-1.5 shrink-0 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.8)]" />
+              {loading ? "Finding an answer..." : "Your smart shopping companion"}
             </p>
           </div>
         </div>
@@ -580,9 +602,9 @@ function ChatPanel({
           type="button"
           onClick={onClose}
           aria-label="Close assistant"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          className="relative z-10 flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-primary-foreground/90 transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground/70"
         >
-          <X className="size-5" />
+          <X className="size-[18px]" />
         </button>
       </header>
 
@@ -599,16 +621,16 @@ function ChatPanel({
             80;
         }}
         aria-live="polite"
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 [scrollbar-gutter:stable] sm:p-4"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-gradient-to-b from-primary/[0.035] via-background to-background p-3 [scrollbar-gutter:stable] sm:p-4"
       >
         <div ref={contentRef}>
           {/* Welcome message */}
           {shown.length === 0 && (
-            <div className="py-3 sm:py-4">
+            <div className="rounded-2xl border border-border/70 bg-card/65 p-3 shadow-sm backdrop-blur-sm sm:p-4">
               <motion.h3
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mb-2 flex items-center gap-2 text-xl font-semibold sm:text-2xl"
+                className="mb-2 flex items-center gap-2 text-xl font-bold tracking-tight text-foreground sm:text-2xl"
               >
                 Hi there!
 
@@ -650,7 +672,7 @@ function ChatPanel({
                     whileTap={{ scale: 0.96 }}
                     disabled={loading}
                     onClick={() => onQuickPrompt(prompt)}
-                    className="max-w-full rounded-full border border-border px-3 py-1.5 text-left text-[10px] font-medium leading-relaxed text-muted-foreground transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary disabled:opacity-50 sm:px-4 sm:py-2 sm:text-xs"
+                    className="max-w-full rounded-full border border-border/80 bg-background/75 px-3 py-1.5 text-left text-[10px] font-medium leading-relaxed text-foreground/75 shadow-sm transition-colors hover:border-primary/50 hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50 sm:px-4 sm:py-2 sm:text-xs"
                   >
                     {prompt}
                   </motion.button>
@@ -685,7 +707,7 @@ function ChatPanel({
             >
               <Avatar />
 
-              <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm bg-muted/60 px-3 py-2.5 sm:px-4 sm:py-3">
+              <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-border/70 bg-card/85 px-3 py-2.5 shadow-sm backdrop-blur-sm sm:px-4 sm:py-3">
                 <span className="text-[10px] text-muted-foreground sm:text-xs">
                   Assistant is writing
                 </span>
@@ -710,11 +732,8 @@ function ChatPanel({
           {error && !loading && (
             <motion.div
               role="alert"
-              initial={{ opacity: 0, x: 0 }}
-              animate={{
-                opacity: 1,
-                x: [0, -5, 5, -3, 0],
-              }}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
               className="mb-3 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-xs leading-relaxed text-destructive sm:mb-4 sm:text-sm"
             >
               {error}
@@ -724,14 +743,14 @@ function ChatPanel({
       </div>
 
       {/* Footer / Input */}
-      <footer className="shrink-0 border-t border-border bg-card px-2.5 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] sm:p-3">
+      <footer className="shrink-0 border-t border-border/70 bg-card/90 px-2.5 pt-2.5 pb-[max(0.8rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.035)] backdrop-blur-xl sm:p-3">
         <ChatInput
           onSend={sendMessage}
           isLoading={loading}
         />
 
         <p className="mt-1.5 text-center text-[9px] text-muted-foreground sm:mt-2 sm:text-[10px]">
-          Bechedaw AI Assistant. Always verify product details.
+          Powered by Bechedaw AI · Verify details before purchasing.
         </p>
       </footer>
     </motion.section>
@@ -771,9 +790,6 @@ export const ChatWidget = () => {
 
   // Drag boundary.
   const dragAreaRef = useRef<HTMLDivElement>(null);
-
-  // Launcher reference.
-  const launcherRef = useRef<HTMLButtonElement>(null);
 
   // Vertical motion value only.
   const launcherY = useMotionValue(0);
@@ -865,7 +881,7 @@ export const ChatWidget = () => {
     await sendMessage(text);
   };
 
-  const handleQuick = (prompt: string) => {
+  const handleQuick = async (prompt: string) => {
     if (loading) return;
 
     setSending({
@@ -873,7 +889,11 @@ export const ChatWidget = () => {
       before: countOf(prompt),
     });
 
-    handleQuickPrompt(prompt);
+    try {
+      await handleQuickPrompt(prompt);
+    } catch {
+      // The assistant hook owns API error state and presentation.
+    }
   };
 
   const pending: ChatMessage | null =
@@ -904,7 +924,6 @@ export const ChatWidget = () => {
       <AnimatePresence>
         {!isOpen && (
           <motion.button
-            ref={launcherRef}
             key="launcher"
             type="button"
             drag="y"
@@ -922,8 +941,8 @@ export const ChatWidget = () => {
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
             onClick={handleLauncherClick}
-            aria-label="Open Bechedaw Assistant. Drag vertically to move."
-            title="Click to chat or drag vertically to reposition"
+            aria-label="Open Bechedaw Assistant"
+            title="Tap to chat. Drag vertically to reposition."
             initial={{
               opacity: 0,
               scale: 0.9,
@@ -947,21 +966,31 @@ export const ChatWidget = () => {
               cursor: "grabbing",
             }}
             transition={spring}
-            className="fixed bottom-[calc(env(safe-area-inset-bottom)+7rem)] left-4 z-[70] flex size-14 cursor-grab touch-none items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground shadow-xl shadow-primary/25 active:cursor-grabbing sm:bottom-24 sm:left-6 sm:w-auto sm:px-5"
+            className="group fixed bottom-[calc(env(safe-area-inset-bottom)+7rem)] left-4 z-[70] flex size-14 cursor-grab touch-none items-center justify-center gap-2 rounded-[20px] border border-white/25 bg-gradient-to-br from-[#39734d] via-[#285a3c] to-[#173d2b] text-white shadow-[0_12px_30px_rgba(25,60,40,0.34)] outline-none transition-shadow active:cursor-grabbing focus-visible:ring-4 focus-visible:ring-primary/30 sm:bottom-24 sm:left-6 sm:h-14 sm:w-auto sm:rounded-full sm:px-5"
           >
-            {/* Static ring */}
+            {/* Soft outer glow and inner glass edge */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 rounded-full border border-white/15"
+              className="pointer-events-none absolute -inset-1 rounded-[23px] bg-emerald-500/20 opacity-70 blur-md transition-opacity group-hover:opacity-100 sm:rounded-full"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-[1px] rounded-[18px] border border-white/20 bg-gradient-to-br from-white/10 to-transparent sm:rounded-full"
             />
 
-            <MessageCircle className="size-6 sm:size-5" />
-
-            <span className="hidden text-sm font-semibold sm:inline">
-              Need a hand?
+            <span className="relative flex size-8 shrink-0 items-center justify-center">
+              <Bot className="size-[26px] drop-shadow-sm" strokeWidth={1.8} />
+              <Sparkles className="absolute -right-2 -top-1 size-3.5 text-amber-200 drop-shadow" />
             </span>
 
-            <GripVertical className="absolute right-1 top-1 size-3 opacity-60 sm:hidden" />
+            <span className="relative hidden text-sm font-semibold tracking-tight sm:inline">
+              Ask Bechedaw
+            </span>
+
+            <span
+              aria-hidden="true"
+              className="absolute bottom-1.5 right-1.5 size-2 rounded-full bg-emerald-300 ring-2 ring-[#285a3c] sm:bottom-auto sm:right-2 sm:top-1/2 sm:-translate-y-1/2"
+            />
           </motion.button>
         )}
       </AnimatePresence>
