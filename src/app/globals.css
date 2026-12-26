@@ -205,11 +205,17 @@
   --glass-border: rgb(189 205 184 / 0.54);
   --glass-blur: 18px;
 
-  /* Desktop navbar */
-  --navbar-glass-bg: rgb(247 246 240 / 0.5);
+  /*
+   * Top navbar:
+   * 88% opaque = less transparent.
+   */
+  --navbar-glass-bg: rgb(247 246 240 / 0.88);
 
-  /* Mobile bottom navbar */
-  --mobile-nav-glass-bg: rgb(255 253 246 / 0.48);
+  /*
+   * Mobile bottom navbar:
+   * 32% opaque = more transparent.
+   */
+  --mobile-nav-glass-bg: rgb(255 253 246 / 0.32);
 
   /* Notifications */
   --notification-bg: rgb(255 253 246 / 0.94);
@@ -285,11 +291,17 @@
   --glass-border: rgb(64 87 67 / 0.64);
   --glass-blur: 18px;
 
-  /* Desktop navbar */
-  --navbar-glass-bg: rgb(19 31 24 / 0.54);
+  /*
+   * Top navbar:
+   * 86% opaque = less transparent.
+   */
+  --navbar-glass-bg: rgb(19 31 24 / 0.86);
 
-  /* Mobile bottom navbar */
-  --mobile-nav-glass-bg: rgb(27 43 32 / 0.54);
+  /*
+   * Mobile bottom navbar:
+   * 34% opaque = more transparent.
+   */
+  --mobile-nav-glass-bg: rgb(27 43 32 / 0.34);
 
   /* Notifications */
   --notification-bg: rgb(27 43 32 / 0.94);
@@ -411,11 +423,7 @@
     box-shadow 250ms ease;
 }
 
-/*
-  Navbar controls:
-  SearchBar, theme toggle, notification button,
-  profile button and hamburger button.
-*/
+/* Navbar controls transparency */
 
 [data-site-navbar] [data-navbar-transparent],
 [data-site-navbar]
@@ -434,7 +442,8 @@
   box-shadow: none !important;
 }
 
-/* Keep the search field border subtle */
+/* Search field border */
+
 [data-site-navbar]
   [data-navbar-transparent]
   :is(
@@ -445,7 +454,8 @@
   border-color: var(--glass-border) !important;
 }
 
-/* Subtle hover feedback without solid backgrounds */
+/* Navbar control hover */
+
 [data-site-navbar]
   [data-navbar-transparent]
   :is(button, [role="button"]):hover:not(:disabled) {
@@ -456,7 +466,8 @@
   ) !important;
 }
 
-/* Accessible keyboard focus */
+/* Navbar keyboard focus */
+
 [data-site-navbar]
   [data-navbar-transparent]
   :is(button, input, [role="button"]):focus-visible {

@@ -37,6 +37,10 @@ import { MobileMenu } from "./MobileMenu";
 import { UserMenu } from "./UserMenu";
 import { NotificationBell } from "@/components/site/NotificationBell";
 
+/* =========================================
+   NAVIGATION CONFIGURATION
+========================================= */
+
 const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/listings", label: "Browse Listings" },
@@ -76,17 +80,23 @@ const MOBILE_NAV_LINKS = [
 const DESKTOP_QUERY = "(min-width: 768px)";
 const HASH_CHANGE_EVENT = "bechedaw:hashchange";
 
+/* Scroll thresholds */
+const SCROLL_DIRECTION_THRESHOLD = 12;
+const DESKTOP_COMPACT_THRESHOLD = 48;
 const MOBILE_NAV_HIDE_THRESHOLD = 80;
-const DESKTOP_COMPACT_THRESHOLD = 32;
+
+/* Navbar dimensions */
+const NAVBAR_HEIGHT = 64;
+const COMPACT_NAVBAR_HEIGHT = 56;
 
 function subscribeNoop() {
   return () => { };
 }
 
-/**
- * Returns false during SSR and the first hydration render.
- * Returns true after hydration completes.
- */
+/* =========================================
+   HYDRATION
+========================================= */
+
 function useHasHydrated() {
   return useSyncExternalStore(
     subscribeNoop,
@@ -137,10 +147,14 @@ type ScrollState = {
 };
 
 /**
- * Tracks scroll position and direction.
+ * Tracks scroll direction with a movement threshold.
  *
- * The requestAnimationFrame throttle avoids excessive React
- * state updates while the user is scrolling.
+ * Small scroll fluctuations are ignored to prevent
+ * the navbar from repeatedly switching visibility.
+ *
+ * Updates are published only when:
+ * - Scroll direction changes.
+ * - A navbar visibility threshold is crossed.
  */
 function useScrollState() {
   const [scrollState, setScrollState] = useState<ScrollState>({
@@ -150,7 +164,18 @@ function useScrollState() {
 
   useEffect(() => {
     let previousY = Math.max(window.scrollY, 0);
+    let lastPublishedY = previousY;
+
+    let direction: ScrollDirection = "up";
+    let accumulatedMovement = 0;
+
     let animationFrameId = 0;
+
+    const thresholds = [
+      12,
+      DESKTOP_COMPACT_THRESHOLD,
+      MOBILE_NAV_HIDE_THRESHOLD,
+    ];
 
     const handleScroll = () => {
       if (animationFrameId) return;
@@ -159,29 +184,67 @@ function useScrollState() {
         const currentY = Math.max(window.scrollY, 0);
         const difference = currentY - previousY;
 
+        previousY = currentY;
+
+        const previousDirection = direction;
+
+        /* Always restore navbar at the top */
         if (currentY <= 12) {
-          previousY = currentY;
+          direction = "up";
+          accumulatedMovement = 0;
+        } else if (Math.abs(difference) > 0.5) {
+          const movementDirection: ScrollDirection =
+            difference > 0 ? "down" : "up";
+
+          if (movementDirection === direction) {
+            accumulatedMovement = 0;
+          } else {
+            accumulatedMovement += difference;
+
+            /*
+             * Change direction only after enough
+             * movement in the opposite direction.
+             */
+            if (
+              Math.abs(accumulatedMovement) >=
+              SCROLL_DIRECTION_THRESHOLD
+            ) {
+              direction = movementDirection;
+              accumulatedMovement = 0;
+            }
+          }
+        }
+
+        const directionChanged =
+          direction !== previousDirection;
+
+        const crossedVisibilityThreshold = thresholds.some(
+          (threshold) => {
+            const crossedDown =
+              lastPublishedY < threshold &&
+              currentY >= threshold;
+
+            const crossedUp =
+              lastPublishedY >= threshold &&
+              currentY < threshold;
+
+            return crossedDown || crossedUp;
+          },
+        );
+
+        /*
+         * Publish only meaningful changes.
+         * This avoids unnecessary component re-renders.
+         */
+        if (
+          directionChanged ||
+          crossedVisibilityThreshold
+        ) {
+          lastPublishedY = currentY;
 
           setScrollState({
             y: currentY,
-            direction: "up",
-          });
-        } else if (Math.abs(difference) >= 4) {
-          previousY = currentY;
-
-          setScrollState({
-            y: currentY,
-            direction: difference > 0 ? "down" : "up",
-          });
-        } else {
-          // Keep the latest position without changing direction.
-          setScrollState((current) => {
-            if (current.y === currentY) return current;
-
-            return {
-              ...current,
-              y: currentY,
-            };
+            direction,
           });
         }
 
@@ -266,7 +329,6 @@ function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useHasHydrated();
 
-  // Keep server and initial client markup identical.
   if (!mounted) {
     return (
       <div
@@ -313,9 +375,21 @@ function ThemeToggle() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={isDark ? "moon" : "sun"}
-            initial={{ opacity: 0, rotate: -90, scale: 0.5 }}
-            animate={{ opacity: 1, rotate: 0, scale: 1 }}
-            exit={{ opacity: 0, rotate: 90, scale: 0.5 }}
+            initial={{
+              opacity: 0,
+              rotate: -90,
+              scale: 0.5,
+            }}
+            animate={{
+              opacity: 1,
+              rotate: 0,
+              scale: 1,
+            }}
+            exit={{
+              opacity: 0,
+              rotate: 90,
+              scale: 0.5,
+            }}
             transition={{ duration: 0.2 }}
             className="absolute inset-0 flex items-center justify-center"
           >
@@ -347,7 +421,6 @@ function handleNavigationLinkClick(
   currentPath: string | null,
   currentHash: string,
 ) {
-  // Navigate to the Categories section on the homepage.
   if (href === "/#categories" && currentPath === "/") {
     const target = document.getElementById("categories");
 
@@ -368,7 +441,6 @@ function handleNavigationLinkClick(
     }
   }
 
-  // Return to the top when Home is clicked from the Categories section.
   if (
     href === "/" &&
     currentPath === "/" &&
@@ -430,8 +502,8 @@ function NavLinkList({
                 )
               }
               className={cn(
-                "relative rounded-xl px-3 py-2 text-sm font-medium",
-                "transition-all duration-200",
+                "relative whitespace-nowrap rounded-xl px-3 py-2",
+                "text-sm font-medium transition-colors duration-200",
                 isActive
                   ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-primary/5 hover:text-primary",
@@ -444,8 +516,8 @@ function NavLinkList({
                 <motion.div
                   layoutId="navbar-active-indicator"
                   transition={{
-                    duration: 0.25,
-                    ease: "easeOut",
+                    duration: 0.3,
+                    ease: [0.22, 1, 0.36, 1],
                   }}
                   className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-primary"
                 />
@@ -477,8 +549,15 @@ function MobileBottomNavigation() {
       initial={{ y: 80, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{
-        duration: 0.35,
-        ease: "easeOut",
+        y: {
+          type: "spring",
+          stiffness: 180,
+          damping: 26,
+        },
+        opacity: {
+          duration: 0.3,
+          ease: "easeOut",
+        },
       }}
       aria-label="Mobile bottom navigation"
       data-mobile-bottom-nav
@@ -532,8 +611,8 @@ function MobileBottomNavigation() {
                   layoutId="mobile-bottom-nav-indicator"
                   className="absolute inset-x-5 top-0 h-0.5 rounded-b-full bg-primary"
                   transition={{
-                    duration: 0.25,
-                    ease: "easeOut",
+                    duration: 0.3,
+                    ease: [0.22, 1, 0.36, 1],
                   }}
                   aria-hidden="true"
                 />
@@ -609,15 +688,22 @@ export function Navbar() {
   const effectiveCanAccessAdminDashboard =
     isAuthReady && canAccessAdminDashboard;
 
+  /* Desktop compact state */
   const isDesktopCompact =
     isDesktop &&
     scrollState.y > DESKTOP_COMPACT_THRESHOLD &&
     scrollState.direction === "down";
 
+  /* Mobile hide state */
   const isMobileHidden =
     !isDesktop &&
     scrollState.y > MOBILE_NAV_HIDE_THRESHOLD &&
     scrollState.direction === "down";
+
+  const navbarHeight =
+    isDesktop && isDesktopCompact
+      ? COMPACT_NAVBAR_HEIGHT
+      : NAVBAR_HEIGHT;
 
   const bell = effectiveIsAuthenticated ? (
     <div
@@ -653,49 +739,50 @@ export function Navbar() {
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Floating responsive top navbar */}
+      {/* =====================================
+          FLOATING RESPONSIVE TOP NAVBAR
+      ====================================== */}
+
       <motion.header
-        initial={{ y: -60, opacity: 0 }}
+        initial={{
+          y: -40,
+          opacity: 0,
+        }}
         animate={{
-          y: isMobileHidden ? -100 : 0,
+          height: navbarHeight,
+          y: isMobileHidden ? "-130%" : "0%",
           opacity: isMobileHidden ? 0 : 1,
-          scale: isMobileHidden
-            ? 0.96
-            : isDesktopCompact
-              ? 0.97
-              : 1,
         }}
         transition={{
+          height: {
+            type: "spring",
+            stiffness: 240,
+            damping: 30,
+            mass: 0.8,
+          },
           y: {
             type: "spring",
-            stiffness: 320,
-            damping: 32,
+            stiffness: 190,
+            damping: 28,
+            mass: 0.9,
           },
           opacity: {
-            duration: 0.18,
-            ease: "easeOut",
-          },
-          scale: {
-            duration: 0.22,
-            ease: "easeOut",
+            duration: 0.28,
+            ease: [0.22, 1, 0.36, 1],
           },
         }}
         aria-hidden={isMobileHidden}
         data-site-navbar
         className={cn(
           "fixed inset-x-3 top-2 z-50 mx-auto",
-          "h-16 max-w-7xl rounded-2xl border",
+          "h-16 w-auto max-w-7xl rounded-2xl border",
           "backdrop-blur-2xl",
-          "transition-[height,max-width,border-color,box-shadow] duration-300",
-          isDesktopCompact && [
-            "md:top-1.5",
-            "md:h-14",
-            "md:max-w-6xl",
-          ],
         )}
         style={{
+          height: navbarHeight,
           pointerEvents: isMobileHidden ? "none" : "auto",
           transformOrigin: "top center",
+          willChange: "transform, height, opacity",
         }}
       >
         <nav
@@ -706,6 +793,7 @@ export function Navbar() {
           aria-label="Main navigation"
         >
           {/* Logo */}
+
           <div
             className={cn(
               "shrink-0 origin-left",
@@ -722,13 +810,19 @@ export function Navbar() {
             </Link>
           </div>
 
-          {/* Desktop navigation */}
+          {/* =================================
+              DESKTOP NAVIGATION
+          ================================== */}
+
           <div className="hidden min-w-0 flex-1 items-center justify-end gap-3 md:flex lg:gap-5">
-            <Suspense fallback={<NavLinkList currentPath={null} />}>
+            <Suspense
+              fallback={<NavLinkList currentPath={null} />}
+            >
               <CurrentPathNavLinks />
             </Suspense>
 
-            {/* Transparent desktop search */}
+            {/* Desktop Search */}
+
             <div
               data-navbar-transparent
               className="w-44 shrink-0 lg:w-56 xl:w-64"
@@ -739,9 +833,17 @@ export function Navbar() {
               />
             </div>
 
+            {/* Desktop Actions */}
+
             <motion.div
-              initial={{ opacity: 0, x: 15 }}
-              animate={{ opacity: 1, x: 0 }}
+              initial={{
+                opacity: 0,
+                x: 15,
+              }}
+              animate={{
+                opacity: 1,
+                x: 0,
+              }}
               transition={{
                 delay: 0.2,
                 duration: 0.3,
@@ -766,9 +868,13 @@ export function Navbar() {
             </motion.div>
           </div>
 
-          {/* Mobile header actions */}
+          {/* =================================
+              MOBILE HEADER ACTIONS
+          ================================== */}
+
           <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 md:hidden">
-            {/* Transparent mobile search */}
+            {/* Mobile Search */}
+
             <div
               data-navbar-transparent
               className="min-w-0 flex-1"
@@ -780,13 +886,12 @@ export function Navbar() {
               />
             </div>
 
-            {/*
-              Theme toggle intentionally hidden on mobile.
-              Notification is displayed on mobile.
-            */}
+            {/* Mobile Notification */}
+
             {!isDesktop && bell}
 
-            {/* Hamburger button */}
+            {/* Hamburger Button */}
+
             <Button
               id="mobile-menu-trigger"
               data-navbar-transparent
@@ -824,7 +929,10 @@ export function Navbar() {
                     rotate: 45,
                     scale: 0.7,
                   }}
-                  transition={{ duration: 0.15 }}
+                  transition={{
+                    duration: 0.18,
+                    ease: "easeOut",
+                  }}
                 >
                   {isMobileMenuOpen ? (
                     <X className="size-5" aria-hidden="true" />
@@ -836,7 +944,10 @@ export function Navbar() {
             </Button>
           </div>
 
-          {/* Hamburger sheet */}
+          {/* =================================
+              MOBILE MENU SHEET
+          ================================== */}
+
           <Suspense fallback={null}>
             <MobileMenuRoute
               isOpen={isMobileMenuOpen}
@@ -855,7 +966,10 @@ export function Navbar() {
         </nav>
       </motion.header>
 
-      {/* Floating mobile bottom navigation */}
+      {/* =====================================
+          MOBILE BOTTOM NAVIGATION
+      ====================================== */}
+
       <Suspense fallback={null}>
         <MobileBottomNavigation />
       </Suspense>
