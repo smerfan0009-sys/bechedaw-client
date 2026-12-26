@@ -136,24 +136,24 @@
 
   /* Glass surfaces - Light */
 
-  --glass-bg: rgb(255 253 246 / 0.62);
-  --glass-bg-heavy: rgb(255 253 246 / 0.84);
-  --glass-bg-light: rgb(247 246 240 / 0.48);
+  --glass-bg: rgb(255 253 246 / 0.58);
+  --glass-bg-heavy: rgb(255 253 246 / 0.8);
+  --glass-bg-light: rgb(247 246 240 / 0.44);
 
-  --glass-border: rgb(189 205 184 / 0.58);
+  --glass-border: rgb(189 205 184 / 0.54);
   --glass-blur: 18px;
 
   /* Desktop navbar - transparent glass */
 
-  --navbar-glass-bg: rgb(247 246 240 / 0.55);
+  --navbar-glass-bg: rgb(247 246 240 / 0.5);
 
-  /* Mobile bottom navbar - transparent glass */
+  /* Mobile bottom navbar - more transparent glass */
 
-  --mobile-nav-glass-bg: rgb(255 253 246 / 0.68);
+  --mobile-nav-glass-bg: rgb(255 253 246 / 0.6);
 
   /* Notifications */
 
-  --notification-bg: rgb(255 253 246 / 0.86);
+  --notification-bg: rgb(255 253 246 / 0.82);
 
   --glass-shadow:
     0 8px 32px rgb(15 23 42 / 0.045), inset 0 1px 0 rgb(255 255 255 / 0.38);
@@ -220,24 +220,24 @@
 
   /* Glass surfaces - Dark */
 
-  --glass-bg: rgb(27 43 32 / 0.7);
-  --glass-bg-heavy: rgb(27 43 32 / 0.88);
-  --glass-bg-light: rgb(19 31 24 / 0.52);
+  --glass-bg: rgb(27 43 32 / 0.66);
+  --glass-bg-heavy: rgb(27 43 32 / 0.84);
+  --glass-bg-light: rgb(19 31 24 / 0.48);
 
-  --glass-border: rgb(64 87 67 / 0.68);
+  --glass-border: rgb(64 87 67 / 0.64);
   --glass-blur: 18px;
 
   /* Desktop navbar - transparent dark glass */
 
-  --navbar-glass-bg: rgb(19 31 24 / 0.6);
+  --navbar-glass-bg: rgb(19 31 24 / 0.54);
 
-  /* Mobile bottom navbar - transparent dark glass */
+  /* Mobile bottom navbar - more transparent dark glass */
 
-  --mobile-nav-glass-bg: rgb(27 43 32 / 0.74);
+  --mobile-nav-glass-bg: rgb(27 43 32 / 0.66);
 
   /* Notifications */
 
-  --notification-bg: rgb(27 43 32 / 0.9);
+  --notification-bg: rgb(27 43 32 / 0.86);
 
   --glass-shadow:
     0 8px 32px rgb(0 0 0 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.04);
