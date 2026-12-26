@@ -2,7 +2,6 @@
 
 import {
     useEffect,
-    useRef,
     useState,
     type PointerEvent,
     type ReactNode,
@@ -16,7 +15,6 @@ import {
     useMotionTemplate,
     useMotionValue,
     useReducedMotion,
-    useScroll,
     useSpring,
     useTransform,
     type Variants,
@@ -39,7 +37,7 @@ import type { HeroCategory } from "@/lib/hero-data";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ */
-/* Data                                                                */
+/* Data                                                               */
 /* ------------------------------------------------------------------ */
 
 const categoryHref = (category: HeroCategory) =>
@@ -96,15 +94,15 @@ const ROTATE_MS = 3200;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /* ------------------------------------------------------------------ */
-/* Animation Variants                                                  */
+/* Animation Variants                                                 */
 /* ------------------------------------------------------------------ */
 
 const container: Variants = {
     hidden: {},
     visible: {
         transition: {
-            staggerChildren: 0.08,
-            delayChildren: 0.05,
+            staggerChildren: 0.07,
+            delayChildren: 0.04,
         },
     },
 };
@@ -112,22 +110,22 @@ const container: Variants = {
 const rise: Variants = {
     hidden: {
         opacity: 0,
-        y: 22,
-        filter: "blur(8px)",
+        y: 16,
+        filter: "blur(6px)",
     },
     visible: {
         opacity: 1,
         y: 0,
         filter: "blur(0px)",
         transition: {
-            duration: 0.65,
+            duration: 0.55,
             ease: EASE,
         },
     },
 };
 
 /* ------------------------------------------------------------------ */
-/* Magnetic Button                                                     */
+/* Magnetic Button                                                    */
 /* ------------------------------------------------------------------ */
 
 function Magnetic({ children }: { children: ReactNode }) {
@@ -135,12 +133,12 @@ function Magnetic({ children }: { children: ReactNode }) {
 
     const x = useSpring(0, {
         stiffness: 220,
-        damping: 16,
+        damping: 18,
     });
 
     const y = useSpring(0, {
         stiffness: 220,
-        damping: 16,
+        damping: 18,
     });
 
     function onPointerMove(e: PointerEvent<HTMLDivElement>) {
@@ -148,8 +146,8 @@ function Magnetic({ children }: { children: ReactNode }) {
 
         const rect = e.currentTarget.getBoundingClientRect();
 
-        x.set((e.clientX - rect.left - rect.width / 2) * 0.2);
-        y.set((e.clientY - rect.top - rect.height / 2) * 0.3);
+        x.set((e.clientX - rect.left - rect.width / 2) * 0.16);
+        y.set((e.clientY - rect.top - rect.height / 2) * 0.2);
     }
 
     function reset() {
@@ -162,7 +160,7 @@ function Magnetic({ children }: { children: ReactNode }) {
             style={{ x, y }}
             onPointerMove={onPointerMove}
             onPointerLeave={reset}
-            className="flex w-full sm:w-auto"
+            className="flex w-full min-w-0 sm:w-auto"
         >
             {children}
         </motion.div>
@@ -170,7 +168,7 @@ function Magnetic({ children }: { children: ReactNode }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Category Showcase                                                   */
+/* Category Showcase                                                  */
 /* ------------------------------------------------------------------ */
 
 type ShowcaseProps = {
@@ -197,12 +195,12 @@ function CategoryShowcase3D({
     };
 
     const rotateX = useSpring(
-        useTransform(py, [-0.5, 0.5], [8, -8]),
+        useTransform(py, [-0.5, 0.5], [6, -6]),
         spring,
     );
 
     const rotateY = useSpring(
-        useTransform(px, [-0.5, 0.5], [-10, 10]),
+        useTransform(px, [-0.5, 0.5], [-7, 7]),
         spring,
     );
 
@@ -210,6 +208,8 @@ function CategoryShowcase3D({
         if (reduce || e.pointerType !== "mouse") return;
 
         const rect = e.currentTarget.getBoundingClientRect();
+
+        if (!rect.width || !rect.height) return;
 
         px.set((e.clientX - rect.left) / rect.width - 0.5);
         py.set((e.clientY - rect.top) / rect.height - 0.5);
@@ -233,7 +233,7 @@ function CategoryShowcase3D({
 
     return (
         <div
-            className="relative mx-auto w-full max-w-[430px] [perspective:900px] sm:[perspective:1300px]"
+            className="relative mx-auto w-full max-w-[390px] [perspective:900px] sm:max-w-[430px] sm:[perspective:1300px]"
             onPointerEnter={() => onPauseChange(true)}
             onPointerMove={onPointerMove}
             onPointerLeave={onPointerLeave}
@@ -243,7 +243,7 @@ function CategoryShowcase3D({
             {/* Background frame */}
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-x-2 -inset-y-3 -z-10 rounded-[2rem] rounded-tr-xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card/40 to-primary/10 backdrop-blur-[2px] sm:-inset-x-4 sm:-inset-y-5 sm:rounded-[3rem] sm:rounded-tr-[1.25rem]"
+                className="pointer-events-none absolute -inset-x-1.5 -inset-y-2 -z-10 rounded-[1.5rem] rounded-tr-lg border border-primary/20 bg-gradient-to-br from-primary/10 via-card/40 to-primary/10 backdrop-blur-[2px] sm:-inset-x-4 sm:-inset-y-5 sm:rounded-[3rem] sm:rounded-tr-[1.25rem]"
             />
 
             {/* Decorative rotating circle */}
@@ -255,7 +255,7 @@ function CategoryShowcase3D({
                     repeat: Infinity,
                     ease: "linear",
                 }}
-                className="pointer-events-none absolute -right-3 -top-3 -z-10 hidden size-28 rounded-full border border-dashed border-primary/30 sm:block sm:-right-6 sm:-top-6 sm:size-36"
+                className="pointer-events-none absolute -right-3 -top-3 -z-10 hidden size-28 rounded-full border border-dashed border-primary/30 sm:-right-6 sm:-top-6 sm:block sm:size-36"
             />
 
             {/* Main showcase card */}
@@ -265,21 +265,21 @@ function CategoryShowcase3D({
                     rotateY: reduce ? 0 : rotateY,
                     transformStyle: "preserve-3d",
                 }}
-                className="relative rounded-[1.75rem] rounded-tr-lg border border-border/80 bg-card/95 p-3.5 shadow-xl shadow-primary/10 ring-1 ring-primary/10 backdrop-blur-xl sm:rounded-[2.4rem] sm:rounded-tr-xl sm:p-6 sm:shadow-2xl"
+                className="relative rounded-[1.5rem] rounded-tr-lg border border-border/80 bg-card/95 p-3 shadow-lg shadow-primary/10 ring-1 ring-primary/10 backdrop-blur-xl sm:rounded-[2.4rem] sm:rounded-tr-xl sm:p-6 sm:shadow-2xl"
             >
                 {/* Header */}
-                <div className="flex items-center justify-between gap-3 border-b border-border/70 pb-3.5 sm:pb-4">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary sm:size-10">
+                <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-2.5 sm:gap-3 sm:pb-4">
+                    <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary sm:size-10 sm:rounded-xl">
                             <Layers className="size-4 sm:size-[18px]" />
                         </span>
 
                         <div className="min-w-0">
-                            <p className="truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:text-xs sm:tracking-wider">
+                            <p className="truncate text-[9px] font-semibold uppercase tracking-[0.1em] text-muted-foreground sm:text-xs sm:tracking-wider">
                                 Marketplace Hub
                             </p>
 
-                            <p className="text-sm font-bold sm:text-base">
+                            <p className="text-xs font-bold sm:text-base">
                                 {categories.length > 0
                                     ? `${categories.length} Active Categories`
                                     : "Curated Categories"}
@@ -289,17 +289,17 @@ function CategoryShowcase3D({
 
                     <Badge
                         variant="secondary"
-                        className="shrink-0 rounded-full px-2.5 py-1 text-[10px] sm:px-3 sm:text-xs"
+                        className="shrink-0 rounded-full px-2 py-0.5 text-[9px] sm:px-3 sm:py-1 sm:text-xs"
                     >
-                        <span className="mr-1.5 inline-block size-1.5 rounded-full bg-emerald-500" />
+                        <span className="mr-1 inline-block size-1.5 rounded-full bg-emerald-500" />
                         Live
                     </Badge>
                 </div>
 
                 {/* Active category */}
                 <div
-                    className="relative mt-4 sm:mt-5"
-                    style={{ transform: "translateZ(30px)" }}
+                    className="relative mt-3 sm:mt-5"
+                    style={{ transform: "translateZ(25px)" }}
                 >
                     <AnimatePresence mode="wait">
                         {activeCat ? (
@@ -307,8 +307,8 @@ function CategoryShowcase3D({
                                 key={activeCat.id}
                                 initial={{
                                     opacity: 0,
-                                    y: 14,
-                                    scale: 0.97,
+                                    y: 10,
+                                    scale: 0.98,
                                 }}
                                 animate={{
                                     opacity: 1,
@@ -317,19 +317,19 @@ function CategoryShowcase3D({
                                 }}
                                 exit={{
                                     opacity: 0,
-                                    y: -14,
-                                    scale: 0.97,
+                                    y: -10,
+                                    scale: 0.98,
                                 }}
                                 transition={{
-                                    duration: 0.4,
+                                    duration: 0.35,
                                     ease: EASE,
                                 }}
                             >
                                 <Link
                                     href={categoryHref(activeCat)}
-                                    className="group flex min-w-0 items-center gap-3 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-background/90 to-primary/10 p-3 shadow-sm transition hover:border-primary/50 sm:gap-4 sm:p-3.5"
+                                    className="group flex min-w-0 items-center gap-2.5 rounded-xl border border-primary/25 bg-gradient-to-r from-primary/10 via-background/90 to-primary/10 p-2.5 shadow-sm transition hover:border-primary/50 sm:gap-4 sm:rounded-2xl sm:p-3.5"
                                 >
-                                    <div className="relative flex size-[58px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-secondary ring-1 ring-primary/20 sm:size-16 sm:rounded-2xl">
+                                    <div className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-secondary ring-1 ring-primary/20 sm:size-16 sm:rounded-2xl">
                                         {activeCat.image ? (
                                             <Image
                                                 src={activeCat.image}
@@ -339,20 +339,20 @@ function CategoryShowcase3D({
                                                 className="object-cover transition-transform duration-500 group-hover:scale-110"
                                             />
                                         ) : (
-                                            <Package className="size-6 text-primary sm:size-7" />
+                                            <Package className="size-5 text-primary sm:size-7" />
                                         )}
                                     </div>
 
                                     <div className="min-w-0 flex-1">
-                                        <span className="text-[9px] font-semibold uppercase tracking-[0.15em] text-primary sm:text-[11px] sm:tracking-widest">
+                                        <span className="text-[8px] font-semibold uppercase tracking-[0.13em] text-primary sm:text-[11px] sm:tracking-widest">
                                             Browse Category
                                         </span>
 
-                                        <p className="mt-0.5 truncate text-base font-bold sm:text-lg">
+                                        <p className="mt-0.5 truncate text-sm font-bold sm:text-lg">
                                             {activeCat.name}
                                         </p>
 
-                                        <p className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground transition-colors group-hover:text-foreground sm:text-xs">
+                                        <p className="mt-0.5 flex items-center gap-1 text-[9px] text-muted-foreground transition-colors group-hover:text-foreground sm:text-xs">
                                             View approved items
                                             <ArrowRight className="size-3 transition-transform group-hover:translate-x-1 sm:size-3.5" />
                                         </p>
@@ -362,29 +362,29 @@ function CategoryShowcase3D({
                         ) : (
                             <motion.div
                                 key={activeHighlight.title}
-                                initial={{ opacity: 0, y: 14 }}
+                                initial={{ opacity: 0, y: 10 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -14 }}
+                                exit={{ opacity: 0, y: -10 }}
                                 transition={{
-                                    duration: 0.4,
+                                    duration: 0.35,
                                     ease: EASE,
                                 }}
-                                className="flex min-h-[82px] items-center gap-3 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-background/90 to-primary/10 p-3.5 shadow-sm sm:gap-4 sm:p-4"
+                                className="flex min-h-[70px] items-center gap-2.5 rounded-xl border border-primary/25 bg-gradient-to-r from-primary/10 via-background/90 to-primary/10 p-3 shadow-sm sm:min-h-[82px] sm:gap-4 sm:rounded-2xl sm:p-4"
                             >
-                                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary sm:size-12 sm:rounded-2xl">
-                                    <HighlightIcon className="size-5 sm:size-6" />
+                                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary sm:size-12 sm:rounded-2xl">
+                                    <HighlightIcon className="size-4 sm:size-6" />
                                 </span>
 
                                 <div className="min-w-0">
-                                    <span className="text-[9px] font-semibold uppercase tracking-widest text-primary sm:text-[11px]">
+                                    <span className="text-[8px] font-semibold uppercase tracking-widest text-primary sm:text-[11px]">
                                         {activeHighlight.tag}
                                     </span>
 
-                                    <p className="text-sm font-bold sm:text-base">
+                                    <p className="text-xs font-bold sm:text-base">
                                         {activeHighlight.title}
                                     </p>
 
-                                    <p className="mt-0.5 text-[10px] leading-relaxed text-muted-foreground sm:text-xs">
+                                    <p className="mt-0.5 text-[9px] leading-relaxed text-muted-foreground sm:text-xs">
                                         {activeHighlight.desc}
                                     </p>
                                 </div>
@@ -396,8 +396,8 @@ function CategoryShowcase3D({
                 {/* Category grid */}
                 {featuredCats.length > 0 && (
                     <div
-                        className="mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:grid-cols-3 sm:gap-2.5"
-                        style={{ transform: "translateZ(20px)" }}
+                        className="mt-2.5 grid grid-cols-2 gap-1.5 min-[390px]:grid-cols-3 sm:mt-4 sm:gap-2.5"
+                        style={{ transform: "translateZ(18px)" }}
                     >
                         {featuredCats.map((cat, idx) => {
                             const isCurrent =
@@ -409,13 +409,13 @@ function CategoryShowcase3D({
                                     href={categoryHref(cat)}
                                     onMouseEnter={() => onSelect(idx)}
                                     className={cn(
-                                        "group flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-center transition-all duration-300 hover:-translate-y-0.5 sm:gap-2 sm:rounded-2xl sm:p-3",
+                                        "group flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg border px-1.5 py-2 text-center transition-all duration-300 hover:-translate-y-0.5 min-[390px]:rounded-xl min-[390px]:py-2 sm:gap-2 sm:rounded-2xl sm:p-3",
                                         isCurrent
                                             ? "border-primary/50 bg-primary/10 shadow-sm"
                                             : "border-border/70 bg-background/75 hover:border-primary/35",
                                     )}
                                 >
-                                    <span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-secondary sm:size-10 sm:rounded-xl">
+                                    <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-secondary min-[390px]:size-9 sm:size-10 sm:rounded-xl">
                                         {cat.image ? (
                                             <Image
                                                 src={cat.image}
@@ -429,7 +429,7 @@ function CategoryShowcase3D({
                                         )}
                                     </span>
 
-                                    <span className="line-clamp-2 min-h-[2rem] w-full break-words text-[10px] font-semibold leading-4 sm:text-xs">
+                                    <span className="line-clamp-2 min-h-[1.8rem] w-full break-words text-[9px] font-semibold leading-[1.1rem] min-[390px]:text-[10px] sm:text-xs sm:leading-4">
                                         {cat.name}
                                     </span>
                                 </Link>
@@ -439,24 +439,26 @@ function CategoryShowcase3D({
                 )}
 
                 {/* Trust footer */}
-                <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-secondary/60 px-3 py-2.5 sm:mt-4 sm:rounded-2xl sm:px-3.5">
-                    <span className="flex min-w-0 items-center gap-1.5 text-[10px] font-semibold text-foreground sm:text-xs">
-                        <ShieldCheck className="size-3.5 shrink-0 text-primary sm:size-4" />
-                        <span className="truncate">Verified Sellers Only</span>
+                <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-secondary/60 px-2.5 py-2 sm:mt-4 sm:rounded-2xl sm:px-3.5 sm:py-2.5">
+                    <span className="flex min-w-0 items-center gap-1.5 text-[9px] font-semibold text-foreground sm:text-xs">
+                        <ShieldCheck className="size-3 shrink-0 text-primary sm:size-4" />
+                        <span className="truncate">
+                            Verified Sellers Only
+                        </span>
                     </span>
 
-                    <span className="shrink-0 text-[9px] font-medium text-muted-foreground sm:text-xs">
+                    <span className="shrink-0 text-[8px] font-medium text-muted-foreground sm:text-xs">
                         Fast &amp; Secure
                     </span>
                 </div>
 
-                {/* Floating quality badge - tablet and desktop */}
+                {/* Floating quality badge */}
                 <div
                     className="pointer-events-none absolute -left-4 bottom-16 z-20 hidden md:block"
                     style={{ transform: "translateZ(65px)" }}
                 >
                     <motion.div
-                        animate={reduce ? undefined : { y: [0, -9, 0] }}
+                        animate={reduce ? undefined : { y: [0, -8, 0] }}
                         transition={{
                             duration: 4,
                             repeat: Infinity,
@@ -469,13 +471,13 @@ function CategoryShowcase3D({
                     </motion.div>
                 </div>
 
-                {/* Floating checkout badge - tablet and desktop */}
+                {/* Floating checkout badge */}
                 <div
                     className="pointer-events-none absolute -right-4 -top-4 z-20 hidden md:block"
                     style={{ transform: "translateZ(75px)" }}
                 >
                     <motion.div
-                        animate={reduce ? undefined : { y: [0, 9, 0] }}
+                        animate={reduce ? undefined : { y: [0, 8, 0] }}
                         transition={{
                             duration: 5,
                             repeat: Infinity,
@@ -491,8 +493,8 @@ function CategoryShowcase3D({
 
             {/* Slider controls */}
             {featuredCats.length > 1 && (
-                <div className="mt-4 flex items-center justify-between px-1 sm:mt-5">
-                    <span className="text-[10px] font-medium uppercase tracking-widest text-muted-foreground sm:text-[11px]">
+                <div className="mt-2.5 flex items-center justify-between px-1 sm:mt-5">
+                    <span className="text-[9px] font-medium uppercase tracking-widest text-muted-foreground sm:text-[11px]">
                         {String(
                             (active % featuredCats.length) + 1,
                         ).padStart(2, "0")}{" "}
@@ -500,7 +502,7 @@ function CategoryShowcase3D({
                         {String(featuredCats.length).padStart(2, "0")}
                     </span>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                         {featuredCats.map((cat, index) => (
                             <button
                                 key={cat.id}
@@ -510,15 +512,15 @@ function CategoryShowcase3D({
                                 aria-pressed={
                                     index === active % featuredCats.length
                                 }
-                                className="group flex h-8 items-center px-0.5 focus-visible:outline-none"
+                                className="group flex h-7 items-center px-0.5 focus-visible:outline-none sm:h-8"
                             >
                                 <motion.span
                                     initial={false}
                                     animate={{
                                         width:
                                             index === active % featuredCats.length
-                                                ? 26
-                                                : 7,
+                                                ? 22
+                                                : 6,
                                     }}
                                     className={cn(
                                         "block h-1.5 rounded-full transition-colors group-focus-visible:ring-2 group-focus-visible:ring-ring sm:h-2",
@@ -537,7 +539,7 @@ function CategoryShowcase3D({
 }
 
 /* ------------------------------------------------------------------ */
-/* Hero Section                                                        */
+/* Hero Section                                                       */
 /* ------------------------------------------------------------------ */
 
 type HeroProps = {
@@ -546,8 +548,6 @@ type HeroProps = {
 
 export default function Hero({ categories }: HeroProps) {
     const reduce = useReducedMotion();
-
-    const sectionRef = useRef<HTMLElement>(null);
 
     const [active, setActive] = useState(0);
     const [paused, setPaused] = useState(false);
@@ -576,35 +576,11 @@ export default function Hero({ categories }: HeroProps) {
 
     const spotlight = useMotionTemplate`
         radial-gradient(
-            560px circle at ${mouseX}px ${mouseY}px,
-            color-mix(in oklab, var(--primary) 14%, transparent),
+            520px circle at ${mouseX}px ${mouseY}px,
+            color-mix(in oklab, var(--primary) 13%, transparent),
             transparent 70%
         )
     `;
-
-    /* Scroll animations */
-    const { scrollYProgress } = useScroll({
-        target: sectionRef,
-        offset: ["start start", "end start"],
-    });
-
-    const textY = useTransform(
-        scrollYProgress,
-        [0, 1],
-        [0, reduce ? 0 : 60],
-    );
-
-    const deckY = useTransform(
-        scrollYProgress,
-        [0, 1],
-        [0, reduce ? 0 : -50],
-    );
-
-    const blobY = useTransform(
-        scrollYProgress,
-        [0, 1],
-        [0, reduce ? 0 : 140],
-    );
 
     function onPointerMove(e: PointerEvent<HTMLElement>) {
         if (e.pointerType !== "mouse") return;
@@ -622,17 +598,9 @@ export default function Hero({ categories }: HeroProps) {
             ].name
             : "goods";
 
-    const words = Array.from(
-        new Set([
-            ...featuredCategories.map((category) => category.name),
-            "goods",
-        ]),
-    );
-
     return (
         <MotionConfig reducedMotion="user">
             <section
-                ref={sectionRef}
                 onPointerMove={onPointerMove}
                 className="relative isolate overflow-hidden bg-background text-foreground"
             >
@@ -645,22 +613,20 @@ export default function Hero({ categories }: HeroProps) {
                     className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
                 >
                     {/* Grid pattern */}
-                    <div className="absolute inset-x-0 top-0 bottom-10 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:36px_36px] opacity-50 [mask-image:radial-gradient(ellipse_80%_70%_at_55%_35%,black,transparent)] sm:bg-[size:56px_56px]" />
+                    <div className="absolute inset-x-0 top-0 bottom-8 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:32px_32px] opacity-40 [mask-image:radial-gradient(ellipse_80%_70%_at_55%_35%,black,transparent)] sm:bg-[size:56px_56px]" />
 
                     {/* Gradient glow */}
-                    <div className="absolute -right-24 top-16 h-[25rem] w-[28rem] rotate-12 rounded-[5rem] bg-gradient-to-bl from-primary/15 via-primary/10 to-transparent blur-2xl sm:h-[32rem] sm:w-[36rem]" />
+                    <div className="absolute -right-32 top-16 h-[20rem] w-[22rem] rotate-12 rounded-[4rem] bg-gradient-to-bl from-primary/15 via-primary/10 to-transparent blur-2xl sm:-right-24 sm:h-[32rem] sm:w-[36rem] sm:rounded-[5rem]" />
 
-                    <motion.div
-                        style={{ y: blobY }}
-                        className="absolute inset-0"
-                    >
+                    {/* Animated background blobs */}
+                    <motion.div className="absolute inset-0">
                         <motion.div
                             animate={
                                 reduce
                                     ? undefined
                                     : {
-                                        x: [0, 50, 0],
-                                        scale: [1, 1.12, 1],
+                                        x: [0, 35, 0],
+                                        scale: [1, 1.08, 1],
                                     }
                             }
                             transition={{
@@ -668,7 +634,7 @@ export default function Hero({ categories }: HeroProps) {
                                 repeat: Infinity,
                                 ease: "easeInOut",
                             }}
-                            className="absolute -left-32 -top-24 size-[22rem] rounded-full bg-primary/15 blur-3xl sm:size-[30rem]"
+                            className="absolute -left-32 -top-24 size-[18rem] rounded-full bg-primary/15 blur-3xl sm:size-[30rem]"
                         />
 
                         <motion.div
@@ -676,8 +642,8 @@ export default function Hero({ categories }: HeroProps) {
                                 reduce
                                     ? undefined
                                     : {
-                                        x: [0, -60, 0],
-                                        scale: [1, 1.18, 1],
+                                        x: [0, -40, 0],
+                                        scale: [1, 1.12, 1],
                                     }
                             }
                             transition={{
@@ -685,7 +651,7 @@ export default function Hero({ categories }: HeroProps) {
                                 repeat: Infinity,
                                 ease: "easeInOut",
                             }}
-                            className="absolute -right-24 top-36 size-[20rem] rounded-full bg-primary/15 blur-3xl sm:size-[28rem]"
+                            className="absolute -right-24 top-36 size-[17rem] rounded-full bg-primary/15 blur-3xl sm:size-[28rem]"
                         />
                     </motion.div>
 
@@ -700,32 +666,39 @@ export default function Hero({ categories }: HeroProps) {
                 {/* Main Layout                                        */}
                 {/* -------------------------------------------------- */}
 
-                <div className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pb-20 pt-24 sm:gap-12 sm:px-6 sm:pb-24 sm:pt-28 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:px-8 lg:pb-32 lg:pt-32">
-
+                <div
+                    className={cn(
+                        "mx-auto grid w-full max-w-7xl grid-cols-1 items-center",
+                        "gap-7 px-3 pb-14 pt-20",
+                        "min-[390px]:px-4",
+                        "sm:gap-10 sm:px-6 sm:pb-20 sm:pt-24",
+                        "lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:px-8 lg:pb-24 lg:pt-28",
+                    )}
+                >
                     {/* -------------------------------------------------- */}
                     {/* Left Content                                      */}
                     {/* -------------------------------------------------- */}
 
-                    <motion.div
-                        style={{ y: textY }}
-                        className="min-w-0"
-                    >
+                    <motion.div className="min-w-0 w-full">
                         <motion.div
                             variants={container}
                             initial="hidden"
                             animate="visible"
-                            className="flex flex-col items-center text-center lg:items-start lg:text-left"
+                            className="flex w-full min-w-0 flex-col items-center text-center lg:items-start lg:text-left"
                         >
                             {/* Top badge */}
-                            <motion.div variants={rise}>
+                            <motion.div
+                                variants={rise}
+                                className="max-w-full"
+                            >
                                 <Badge
                                     variant="outline"
-                                    className="max-w-full gap-2 rounded-full rounded-tl-sm border-primary/35 bg-card/80 px-3 py-1.5 text-[10px] shadow-sm backdrop-blur sm:px-4 sm:text-xs"
+                                    className="max-w-full gap-1.5 rounded-full rounded-tl-sm border-primary/35 bg-card/80 px-2.5 py-1 text-[9px] shadow-sm backdrop-blur min-[390px]:px-3 sm:gap-2 sm:px-4 sm:py-1.5 sm:text-xs"
                                 >
-                                    <span className="relative flex size-2 shrink-0">
+                                    <span className="relative flex size-1.5 shrink-0 sm:size-2">
                                         <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
 
-                                        <span className="relative inline-flex size-2 rounded-full bg-primary" />
+                                        <span className="relative inline-flex size-1.5 rounded-full bg-primary sm:size-2" />
                                     </span>
 
                                     <span className="truncate">
@@ -735,7 +708,16 @@ export default function Hero({ categories }: HeroProps) {
                             </motion.div>
 
                             {/* Main heading */}
-                            <h1 className="mt-6 w-full max-w-3xl text-balance text-[clamp(2.5rem,10vw,3.75rem)] font-bold leading-[1.08] tracking-tight sm:mt-7 sm:text-5xl sm:leading-[1.06] xl:text-6xl">
+                            <h1
+                                className={cn(
+                                    "mt-4 w-full max-w-3xl",
+                                    "text-balance text-[clamp(2rem,8.5vw,3.5rem)]",
+                                    "font-bold leading-[1.04] tracking-[-0.045em]",
+                                    "min-[390px]:text-[clamp(2.15rem,8.5vw,3.75rem)]",
+                                    "sm:mt-6 sm:text-5xl sm:leading-[1.06]",
+                                    "xl:text-6xl",
+                                )}
+                            >
                                 <span className="sr-only">
                                     Pre-owned goods, ready for a new home.
                                 </span>
@@ -748,52 +730,44 @@ export default function Hero({ categories }: HeroProps) {
                                         Pre-owned
                                     </motion.span>
 
+                                    {/* Dynamic category text */}
                                     <motion.span
                                         variants={rise}
-                                        className="mx-auto grid w-fit max-w-full justify-items-center lg:mx-0 lg:justify-items-start"
+                                        className="mx-auto block w-full min-w-0 max-w-full lg:mx-0"
                                     >
-                                        {words.map((w) => (
-                                            <span
-                                                key={w}
-                                                className="invisible col-start-1 row-start-1 whitespace-nowrap pb-2"
-                                            >
-                                                {w}
-                                            </span>
-                                        ))}
-
-                                        <AnimatePresence initial={false}>
+                                        <AnimatePresence
+                                            mode="wait"
+                                            initial={false}
+                                        >
                                             <motion.span
                                                 key={word}
                                                 initial={{
                                                     opacity: 0,
-                                                    y: "60%",
-                                                    rotateX: -70,
-                                                    filter: "blur(10px)",
+                                                    y: "35%",
+                                                    filter: "blur(8px)",
                                                 }}
                                                 animate={{
                                                     opacity: 1,
                                                     y: "0%",
-                                                    rotateX: 0,
                                                     filter: "blur(0px)",
                                                 }}
                                                 exit={{
                                                     opacity: 0,
-                                                    y: "-60%",
-                                                    rotateX: 70,
-                                                    filter: "blur(10px)",
+                                                    y: "-35%",
+                                                    filter: "blur(8px)",
                                                 }}
                                                 transition={{
-                                                    duration: 0.55,
+                                                    duration: 0.45,
                                                     ease: EASE,
                                                 }}
-                                                className="relative col-start-1 row-start-1 bg-gradient-to-r from-primary to-emerald-400 bg-clip-text pb-2 text-transparent"
+                                                className="relative mx-auto block w-fit max-w-full break-words bg-gradient-to-r from-primary to-emerald-400 bg-clip-text pb-1 text-transparent lg:mx-0"
                                             >
                                                 {word}
 
                                                 <svg
                                                     viewBox="0 0 200 12"
                                                     preserveAspectRatio="none"
-                                                    className="absolute inset-x-0 bottom-0 h-2.5 w-full sm:h-3"
+                                                    className="absolute inset-x-0 bottom-0 h-2 w-full sm:h-3"
                                                     fill="none"
                                                 >
                                                     <motion.path
@@ -808,7 +782,7 @@ export default function Hero({ categories }: HeroProps) {
                                                             pathLength: 1,
                                                         }}
                                                         transition={{
-                                                            delay: 0.35,
+                                                            delay: 0.3,
                                                             duration: 0.6,
                                                         }}
                                                     />
@@ -829,7 +803,7 @@ export default function Hero({ categories }: HeroProps) {
                             {/* Description */}
                             <motion.p
                                 variants={rise}
-                                className="mt-4 max-w-xl text-sm leading-7 text-muted-foreground sm:mt-5 sm:text-base sm:leading-8 lg:text-lg"
+                                className="mt-3 max-w-md text-[13px] leading-6 text-muted-foreground min-[390px]:text-sm sm:mt-5 sm:max-w-xl sm:text-base sm:leading-8 lg:text-lg"
                             >
                                 Buy and sell pre-owned goods with approved
                                 sellers, checked listings and secure online
@@ -839,7 +813,7 @@ export default function Hero({ categories }: HeroProps) {
                             {/* CTA Buttons */}
                             <motion.div
                                 variants={rise}
-                                className="mt-6 flex w-full max-w-md flex-col gap-3 sm:mt-7 sm:max-w-none sm:flex-row"
+                                className="mt-5 grid w-full max-w-[420px] grid-cols-2 gap-2 max-[359px]:grid-cols-1 sm:mt-7 sm:flex sm:max-w-none sm:gap-3"
                             >
                                 <Magnetic>
                                     <Link
@@ -848,7 +822,7 @@ export default function Hero({ categories }: HeroProps) {
                                             buttonVariants({
                                                 size: "lg",
                                             }),
-                                            "group relative h-12 w-full overflow-hidden rounded-2xl rounded-tl-md px-6 text-sm font-semibold shadow-lg shadow-primary/20 sm:w-auto sm:px-7",
+                                            "group relative h-10 w-full min-w-0 overflow-hidden rounded-xl rounded-tl-md px-2.5 text-[11px] font-semibold shadow-lg shadow-primary/20 min-[390px]:px-3 min-[390px]:text-xs sm:h-12 sm:w-auto sm:rounded-2xl sm:rounded-tl-md sm:px-7 sm:text-sm",
                                         )}
                                     >
                                         <motion.span
@@ -864,11 +838,11 @@ export default function Hero({ categories }: HeroProps) {
                                             className="absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-white/25 blur-md"
                                         />
 
-                                        <span className="relative">
+                                        <span className="relative whitespace-nowrap">
                                             Explore Listings
                                         </span>
 
-                                        <ArrowRight className="relative size-4 transition-transform group-hover:translate-x-1" />
+                                        <ArrowRight className="relative size-3.5 shrink-0 transition-transform group-hover:translate-x-1 sm:size-4" />
                                     </Link>
                                 </Magnetic>
 
@@ -880,10 +854,12 @@ export default function Hero({ categories }: HeroProps) {
                                                 variant: "outline",
                                                 size: "lg",
                                             }),
-                                            "h-12 w-full rounded-2xl rounded-br-md border-primary/25 bg-card/70 px-6 text-sm font-semibold backdrop-blur sm:w-auto sm:px-7",
+                                            "h-10 w-full min-w-0 rounded-xl rounded-br-md border-primary/25 bg-card/70 px-2.5 text-[11px] font-semibold backdrop-blur min-[390px]:px-3 min-[390px]:text-xs sm:h-12 sm:w-auto sm:rounded-2xl sm:rounded-br-md sm:px-7 sm:text-sm",
                                         )}
                                     >
-                                        Start Selling
+                                        <span className="whitespace-nowrap">
+                                            Start Selling
+                                        </span>
                                     </Link>
                                 </Magnetic>
                             </motion.div>
@@ -891,27 +867,23 @@ export default function Hero({ categories }: HeroProps) {
                             {/* Feature Cards */}
                             <motion.div
                                 variants={rise}
-                                className="mt-6 grid w-full max-w-xl grid-cols-2 gap-2 sm:mt-7 sm:grid-cols-3 sm:gap-2.5"
+                                className="mt-5 grid w-full max-w-xl grid-cols-3 gap-1.5 min-[390px]:gap-2 sm:mt-7 sm:gap-2.5"
                             >
                                 {LEFT_STRIP.map(
-                                    ({ icon: Icon, title, detail }, index) => (
+                                    ({ icon: Icon, title, detail }) => (
                                         <div
                                             key={title}
-                                            className={cn(
-                                                "min-w-0 rounded-xl rounded-tl-md border border-border/80 bg-card/70 px-3 py-3 text-left shadow-sm backdrop-blur sm:rounded-2xl sm:px-3.5 sm:py-3.5",
-                                                index === 2 &&
-                                                "col-span-2 sm:col-span-1",
-                                            )}
+                                            className="flex min-w-0 flex-col items-start rounded-lg rounded-tl-sm border border-border/80 bg-card/70 px-2 py-2 text-left shadow-sm backdrop-blur min-[390px]:rounded-xl min-[390px]:p-2.5 sm:rounded-2xl sm:px-3.5 sm:py-3.5"
                                         >
-                                            <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-foreground">
-                                                <Icon className="size-4 shrink-0 text-primary" />
-
-                                                <span className="truncate">
-                                                    {title}
-                                                </span>
+                                            <div className="flex size-6 items-center justify-center rounded-md bg-primary/10 text-primary sm:size-8 sm:rounded-lg">
+                                                <Icon className="size-3.5 sm:size-4" />
                                             </div>
 
-                                            <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground sm:text-[11px]">
+                                            <span className="mt-1.5 w-full truncate text-[9px] font-semibold leading-tight text-foreground min-[390px]:text-[10px] sm:mt-2 sm:text-xs">
+                                                {title}
+                                            </span>
+
+                                            <p className="mt-1 w-full text-[8px] leading-[1.3] text-muted-foreground min-[390px]:text-[9px] sm:text-[11px]">
                                                 {detail}
                                             </p>
                                         </div>
@@ -922,14 +894,14 @@ export default function Hero({ categories }: HeroProps) {
                             {/* Trust Indicators */}
                             <motion.ul
                                 variants={rise}
-                                className="mt-6 grid w-full max-w-xl grid-cols-2 gap-2 sm:mt-7 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-5 sm:gap-y-3 lg:justify-start"
+                                className="mt-4 grid w-full max-w-xl grid-cols-2 gap-1.5 sm:mt-7 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-5 sm:gap-y-3 lg:justify-start"
                             >
                                 {TRUST.map(({ icon: Icon, label }) => (
                                     <li
                                         key={label}
-                                        className="flex min-w-0 items-center gap-2 rounded-full border border-border/50 bg-card/50 px-2.5 py-2 text-[10px] font-medium text-muted-foreground sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:text-sm"
+                                        className="flex min-w-0 items-center gap-1.5 rounded-full border border-border/50 bg-card/50 px-2 py-1.5 text-[9px] font-medium text-muted-foreground min-[390px]:gap-2 min-[390px]:px-2.5 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:text-sm"
                                     >
-                                        <Icon className="size-3.5 shrink-0 text-primary sm:size-4" />
+                                        <Icon className="size-3 shrink-0 text-primary sm:size-4" />
 
                                         <span className="truncate">
                                             {label}
@@ -944,15 +916,12 @@ export default function Hero({ categories }: HeroProps) {
                     {/* Right Category Showcase                            */}
                     {/* -------------------------------------------------- */}
 
-                    <motion.div
-                        style={{ y: deckY }}
-                        className="min-w-0 w-full"
-                    >
+                    <motion.div className="min-w-0 w-full">
                         <motion.div
                             initial={{
                                 opacity: 0,
-                                scale: 0.92,
-                                y: 40,
+                                scale: 0.96,
+                                y: 20,
                             }}
                             animate={{
                                 opacity: 1,
@@ -960,11 +929,11 @@ export default function Hero({ categories }: HeroProps) {
                                 y: 0,
                             }}
                             transition={{
-                                delay: 0.3,
-                                duration: 0.8,
+                                delay: 0.25,
+                                duration: 0.65,
                                 ease: EASE,
                             }}
-                            className="mx-auto w-full px-2 sm:px-0"
+                            className="mx-auto w-full"
                         >
                             <CategoryShowcase3D
                                 categories={categories}
@@ -987,7 +956,7 @@ export default function Hero({ categories }: HeroProps) {
                     <svg
                         viewBox="0 0 1440 96"
                         preserveAspectRatio="none"
-                        className="h-10 w-full sm:h-16 lg:h-24"
+                        className="h-7 w-full sm:h-16 lg:h-24"
                     >
                         <path
                             d="M0,48 C320,96 640,0 1040,56 C1240,84 1360,64 1440,36 L1440,96 L0,96 Z"
