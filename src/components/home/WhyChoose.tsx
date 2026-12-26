@@ -102,7 +102,7 @@ export default function WhyChoose() {
                         return (
                             <div
                                 key={benefit.number}
-                                className={`group relative overflow-hidden rounded-[28px] border border-zinc-200/80 bg-[#f8faf9] p-6 transition-all duration-300 hover:-translate-y-2 hover:border-emerald-200 hover:bg-white hover:shadow-xl hover:shadow-emerald-950/5 dark:border-zinc-800 dark:bg-zinc-900/80 dark:hover:border-emerald-800 dark:hover:bg-zinc-900 dark:hover:shadow-emerald-950/20 sm:p-7 ${index < 3
+                                className={`group relative overflow-hidden rounded-[28px] border border-zinc-200/80 bg-secondary/40 p-6 transition-all duration-300 hover:-translate-y-2 hover:border-emerald-200 hover:bg-card hover:shadow-xl hover:shadow-emerald-950/5 dark:border-zinc-800 dark:bg-zinc-900/80 dark:hover:border-emerald-800 dark:hover:bg-zinc-900 dark:hover:shadow-emerald-950/20 sm:p-7 ${index < 3
                                     ? "lg:col-span-2"
                                     : "lg:col-span-3"
                                     }`}
@@ -147,7 +147,7 @@ export default function WhyChoose() {
                                 </div>
 
                                 {/* Decorative arrow */}
-                                <div className="absolute bottom-6 right-6 flex h-9 w-9 translate-y-2 items-center justify-center rounded-full bg-white text-zinc-400 opacity-0 shadow-sm transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 dark:bg-zinc-800 dark:text-zinc-300">
+                                <div className="absolute bottom-6 right-6 flex h-9 w-9 translate-y-2 items-center justify-center rounded-full bg-card text-zinc-400 opacity-0 shadow-sm transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 dark:bg-zinc-800 dark:text-zinc-300">
                                     <ArrowUpRight className="h-4 w-4" />
                                 </div>
                             </div>

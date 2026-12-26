@@ -365,7 +365,7 @@ export default function AboutPage() {
             <div className="flex w-full flex-col justify-center gap-3 sm:flex-row">
               <Link
                 href="/dashboard/user/become-seller"
-                className={cn(button, "bg-white text-[#064E3B] hover:bg-emerald-50")}
+                className={cn(button, "bg-card text-foreground hover:bg-secondary")}
               >
                 Start Selling
                 <ArrowRight className="size-4" />

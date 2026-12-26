@@ -91,7 +91,7 @@ export default function PopularCategories() {
     }, []);
 
     return (
-        <section className="relative overflow-hidden bg-[#f8faf9] py-20 transition-colors duration-300 dark:bg-zinc-950 sm:py-24 lg:py-28">
+        <section className="relative overflow-hidden bg-background py-20 transition-colors duration-300 dark:bg-zinc-950 sm:py-24 lg:py-28">
             {/* Background decorations */}
             <div className="pointer-events-none absolute -left-40 top-10 h-96 w-96 rounded-full bg-primary/20 blur-[100px] dark:bg-primary/30" />
             <div className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-secondary/20 blur-[100px] dark:bg-secondary/30" />
@@ -207,7 +207,7 @@ export default function PopularCategories() {
                                         )}
 
                                         {/* Explore badge */}
-                                        <div className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-zinc-600 shadow-sm backdrop-blur transition-all duration-300 group-hover:bg-emerald-500 group-hover:text-white dark:bg-zinc-950/80 dark:text-zinc-300">
+                                        <div className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-card/90 text-zinc-600 shadow-sm backdrop-blur transition-all duration-300 group-hover:bg-emerald-500 group-hover:text-white dark:bg-zinc-950/80 dark:text-zinc-300">
                                             <ArrowUpRight className="h-4 w-4" />
                                         </div>
                                     </div>

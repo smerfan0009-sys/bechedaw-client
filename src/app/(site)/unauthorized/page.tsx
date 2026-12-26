@@ -6,7 +6,7 @@ export default function UnauthorizedPage() {
   return (
     <div className="flex flex-col flex-1 items-center justify-center bg-background py-20">
       <main className="flex flex-col items-center gap-6 max-w-xl mx-auto">
-        <h1 className="text-5xl font-extrabold tracking-tight text-black dark:text-white">
+        <h1 className="text-5xl font-extrabold tracking-tight text-foreground">
           Unauthorized Access
         </h1>
 
@@ -23,14 +23,14 @@ export default function UnauthorizedPage() {
         <div className="flex flex-col sm:flex-row gap-4">
           <Link
             href="/"
-            className="flex-1 rounded-lg border border-border px-4 py-2 text-sm font-medium text-black hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50"
+            className="flex-1 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50"
           >
             Return to Homepage
           </Link>
 
           <Link
             href="/dashboard/user"
-            className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-black hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+            className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
           >
             Go to my dashboard
           </Link>

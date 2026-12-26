@@ -161,7 +161,7 @@ export default function Testimonials() {
                         {Array.from({ length: 3 }).map((_, index) => (
                             <div
                                 key={index}
-                                className="animate-pulse rounded-[28px] border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900 sm:p-7"
+                                className="animate-pulse rounded-[28px] border border-zinc-200 bg-card p-6 dark:border-zinc-800 dark:bg-zinc-900 sm:p-7"
                             >
                                 <div className="flex items-center gap-3">
                                     <div className="h-12 w-12 rounded-full bg-zinc-100 dark:bg-zinc-800" />
@@ -186,7 +186,7 @@ export default function Testimonials() {
                 {!loading && error && (
                     <div
                         role="alert"
-                        className="rounded-[28px] border border-red-200 bg-white px-6 py-12 text-center dark:border-red-900/40 dark:bg-zinc-900"
+                        className="rounded-[28px] border border-red-200 bg-card px-6 py-12 text-center dark:border-red-900/40 dark:bg-zinc-900"
                     >
                         <MessageCircle className="mx-auto h-10 w-10 text-red-400" />
 
@@ -211,7 +211,7 @@ export default function Testimonials() {
 
                 {/* Empty state */}
                 {!loading && !error && reviews.length === 0 && (
-                    <div className="rounded-[28px] border border-zinc-200 bg-white px-6 py-14 text-center dark:border-zinc-800 dark:bg-zinc-900">
+                    <div className="rounded-[28px] border border-zinc-200 bg-card px-6 py-14 text-center dark:border-zinc-800 dark:bg-zinc-900">
                         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
                             <MessageCircle className="h-7 w-7" />
                         </div>
@@ -238,7 +238,7 @@ export default function Testimonials() {
                             return (
                                 <article
                                     key={review._id}
-                                    className="group relative flex h-full flex-col overflow-hidden rounded-[28px] border border-zinc-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:border-emerald-200 hover:shadow-xl hover:shadow-emerald-950/5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-800 dark:hover:shadow-emerald-950/20 sm:p-7"
+                                    className="group relative flex h-full flex-col overflow-hidden rounded-[28px] border border-zinc-200/80 bg-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:border-emerald-200 hover:shadow-xl hover:shadow-emerald-950/5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-800 dark:hover:shadow-emerald-950/20 sm:p-7"
                                 >
                                     {/* Decorative quote */}
                                     <div className="absolute -right-3 -top-3 text-emerald-50 transition-transform duration-500 group-hover:rotate-12 dark:text-emerald-950/60">

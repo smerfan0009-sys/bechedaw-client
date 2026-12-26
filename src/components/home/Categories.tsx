@@ -51,7 +51,7 @@ function CategoryImage({
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center">
-          <div className="flex size-16 items-center justify-center rounded-2xl bg-white/80 text-emerald-700 shadow-sm dark:bg-emerald-900/50 dark:text-emerald-300">
+          <div className="flex size-16 items-center justify-center rounded-2xl bg-card/80 text-emerald-700 shadow-sm dark:bg-emerald-900/50 dark:text-emerald-300">
             <Shapes className="size-8" strokeWidth={1.5} aria-label={name} />
           </div>
         </div>
@@ -143,7 +143,7 @@ export default function CategorySection() {
                 Discover something new
               </div>
 
-              <h2 className="text-3xl font-extrabold leading-tight tracking-tight text-[#183b32] sm:text-4xl lg:text-[2.7rem] dark:text-white">
+              <h2 className="text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-[2.7rem] dark:text-white">
                 Explore by{" "}
                 <span className="text-emerald-700 dark:text-emerald-400">
                   category
@@ -158,7 +158,7 @@ export default function CategorySection() {
 
             <Link
               href="/listings"
-              className="group inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-emerald-700/20 bg-white px-5 py-3 text-sm font-bold text-emerald-800 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-700 hover:bg-emerald-700 hover:text-white hover:shadow-lg hover:shadow-emerald-900/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 dark:border-emerald-700/40 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-700 dark:hover:text-white"
+              className="group inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-emerald-700/20 bg-card px-5 py-3 text-sm font-bold text-emerald-800 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-700 hover:bg-emerald-700 hover:text-white hover:shadow-lg hover:shadow-emerald-900/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 dark:border-emerald-700/40 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-700 dark:hover:text-white"
             >
               Browse everything
               <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -194,7 +194,7 @@ export default function CategorySection() {
                 </Button>
               </div>
             ) : categories.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-slate-300 bg-white/70 px-6 py-14 text-center dark:border-slate-700 dark:bg-slate-900/60">
+              <div className="rounded-3xl border border-dashed border-slate-300 bg-card/70 px-6 py-14 text-center dark:border-slate-700 dark:bg-slate-900/60">
                 <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
                   <Shapes className="size-7" />
                 </div>
