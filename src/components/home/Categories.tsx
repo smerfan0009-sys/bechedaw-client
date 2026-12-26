@@ -69,7 +69,7 @@ function CategorySkeleton() {
       {Array.from({ length: 8 }, (_, index) => (
         <div
           key={index}
-          className="rounded-3xl border border-slate-200/70 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          className="rounded-3xl border border-slate-200/70 bg-card p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900"
         >
           <Skeleton className="aspect-square w-full rounded-2xl" />
           <Skeleton className="mx-auto mt-4 h-4 w-3/4" />
@@ -172,7 +172,7 @@ export default function CategorySection() {
             ) : error ? (
               <div
                 role="alert"
-                className="rounded-3xl border border-red-200 bg-white px-6 py-12 text-center shadow-sm dark:border-red-900/50 dark:bg-slate-900"
+                className="rounded-3xl border border-red-200 bg-card px-6 py-12 text-center shadow-sm dark:border-red-900/50 dark:bg-slate-900"
               >
                 <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400">
                   <Shapes className="size-7" />
@@ -216,7 +216,7 @@ export default function CategorySection() {
                       "/listings?categoryId=" +
                       encodeURIComponent(category._id)
                     }
-                    className="group relative min-w-0 rounded-3xl border border-slate-200/80 bg-white p-3 shadow-[0_3px_15px_rgba(15,23,42,0.035)] transition-all duration-300 hover:-translate-y-1.5 hover:border-emerald-300 hover:shadow-[0_16px_35px_rgba(16,96,71,0.11)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-800 dark:hover:shadow-emerald-950/30"
+                    className="group relative min-w-0 rounded-3xl border border-slate-200/80 bg-card p-3 shadow-[0_3px_15px_rgba(15,23,42,0.035)] transition-all duration-300 hover:-translate-y-1.5 hover:border-emerald-300 hover:shadow-[0_16px_35px_rgba(16,96,71,0.11)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-800 dark:hover:shadow-emerald-950/30"
                     style={{
                       animationDelay: `${index * 45}ms`,
                     }}

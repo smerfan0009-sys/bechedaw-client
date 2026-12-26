@@ -100,7 +100,7 @@ export default function PopularCategories() {
                 {/* Section heading */}
                 <div className="mb-12 flex flex-col justify-between gap-6 sm:mb-14 md:flex-row md:items-end">
                     <div className="max-w-2xl">
-                        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-bold tracking-widest text-emerald-700 shadow-sm dark:border-emerald-900/60 dark:bg-zinc-900 dark:text-emerald-400">
+                        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-card px-4 py-2 text-xs font-bold tracking-widest text-emerald-700 shadow-sm dark:border-emerald-900/60 dark:bg-zinc-900 dark:text-emerald-400">
                             <Shapes className="h-4 w-4" />
                             EXPLORE THE MARKETPLACE
                         </div>
@@ -121,7 +121,7 @@ export default function PopularCategories() {
 
                     <Link
                         href="/listings"
-                        className="group inline-flex w-fit shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-5 py-3 text-sm font-bold text-zinc-700 shadow-sm transition-all hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-400"
+                        className="group inline-flex w-fit shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-card px-5 py-3 text-sm font-bold text-zinc-700 shadow-sm transition-all hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-400"
                     >
                         Browse All Listings
                         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -134,7 +134,7 @@ export default function PopularCategories() {
                         {Array.from({ length: 6 }).map((_, index) => (
                             <div
                                 key={index}
-                                className="animate-pulse rounded-3xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900"
+                                className="animate-pulse rounded-3xl border border-zinc-200 bg-card p-3 dark:border-zinc-800 dark:bg-zinc-900"
                             >
                                 <div className="h-32 rounded-2xl bg-zinc-100 dark:bg-zinc-800 sm:h-36" />
                                 <div className="mt-4 h-4 w-3/4 rounded bg-zinc-100 dark:bg-zinc-800" />
@@ -146,7 +146,7 @@ export default function PopularCategories() {
 
                 {/* Error state */}
                 {!loading && error && (
-                    <div className="rounded-3xl border border-red-100 bg-white px-6 py-12 text-center dark:border-red-900/40 dark:bg-zinc-900">
+                    <div className="rounded-3xl border border-red-100 bg-card px-6 py-12 text-center dark:border-red-900/40 dark:bg-zinc-900">
                         <p className="font-semibold text-zinc-800 dark:text-zinc-100">
                             Couldn&apos;t load categories right now.
                         </p>
@@ -158,7 +158,7 @@ export default function PopularCategories() {
 
                 {/* Empty state */}
                 {!loading && !error && categories.length === 0 && (
-                    <div className="rounded-3xl border border-zinc-200 bg-white px-6 py-12 text-center dark:border-zinc-800 dark:bg-zinc-900">
+                    <div className="rounded-3xl border border-zinc-200 bg-card px-6 py-12 text-center dark:border-zinc-800 dark:bg-zinc-900">
                         <Shapes className="mx-auto h-9 w-9 text-zinc-300 dark:text-zinc-600" />
                         <p className="mt-4 font-semibold text-zinc-700 dark:text-zinc-300">
                             No categories available yet.
@@ -177,7 +177,7 @@ export default function PopularCategories() {
                                 <Link
                                     key={category._id}
                                     href={`/listings?categoryId=${encodeURIComponent(category._id)}`}
-                                    className="group relative overflow-hidden rounded-[26px] border border-zinc-200/80 bg-white p-3 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:border-emerald-200 hover:shadow-xl hover:shadow-emerald-900/5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-800 dark:hover:shadow-emerald-950/20 sm:rounded-[30px] sm:p-3.5"
+                                    className="group relative overflow-hidden rounded-[26px] border border-zinc-200/80 bg-card p-3 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:border-emerald-200 hover:shadow-xl hover:shadow-emerald-900/5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-800 dark:hover:shadow-emerald-950/20 sm:rounded-[30px] sm:p-3.5"
                                 >
                                     {/* Visual area */}
                                     <div

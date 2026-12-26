@@ -10,7 +10,7 @@ export default function Error({
   reset: () => void;
 }) {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-white dark:bg-black py-20">
+    <div className="flex flex-col flex-1 items-center justify-center bg-background py-20">
       <main className="flex flex-col items-center gap-6 max-w-xl mx-auto">
         <h1 className="text-5xl font-extrabold tracking-tight text-black dark:text-white">
           An unexpected error occurred

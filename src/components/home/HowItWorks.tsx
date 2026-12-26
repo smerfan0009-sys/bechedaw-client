@@ -75,7 +75,7 @@ export default function HowItWorks() {
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 {/* Section heading */}
                 <div className="mx-auto mb-16 max-w-3xl text-center lg:mb-20">
-                    <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200/70 bg-white px-4 py-2 shadow-sm transition-colors dark:border-emerald-800/70 dark:bg-zinc-900">
+                    <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200/70 bg-card px-4 py-2 shadow-sm transition-colors dark:border-emerald-800/70 dark:bg-zinc-900">
                         <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                         <span className="text-xs font-bold tracking-[0.15em] text-emerald-700 dark:text-emerald-400">
                             YOUR JOURNEY STARTS HERE
@@ -110,7 +110,7 @@ export default function HowItWorks() {
                             return (
                                 <div
                                     key={step.number}
-                                    className="group relative flex h-full flex-col rounded-[28px] border border-zinc-200/80 bg-white p-6 shadow-[0_4px_24px_rgba(15,23,42,0.035)] transition-all duration-300 hover:-translate-y-2 hover:border-emerald-200 hover:shadow-[0_20px_50px_rgba(16,185,129,0.10)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-none dark:hover:border-emerald-800 dark:hover:shadow-[0_20px_50px_rgba(16,185,129,0.08)] sm:p-7"
+                                    className="group relative flex h-full flex-col rounded-[28px] border border-zinc-200/80 bg-card p-6 shadow-[0_4px_24px_rgba(15,23,42,0.035)] transition-all duration-300 hover:-translate-y-2 hover:border-emerald-200 hover:shadow-[0_20px_50px_rgba(16,185,129,0.10)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-none dark:hover:border-emerald-800 dark:hover:shadow-[0_20px_50px_rgba(16,185,129,0.08)] sm:p-7"
                                 >
                                     {/* Card top */}
                                     <div className="relative z-10 mb-8 flex items-center justify-between">
@@ -154,7 +154,7 @@ export default function HowItWorks() {
 
                                     {/* Connector arrow */}
                                     {index !== steps.length - 1 && (
-                                        <div className="absolute -right-4 top-[46px] z-20 hidden h-8 w-8 items-center justify-center rounded-full border border-emerald-100 bg-white text-emerald-600 shadow-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-emerald-400 xl:flex">
+                                        <div className="absolute -right-4 top-[46px] z-20 hidden h-8 w-8 items-center justify-center rounded-full border border-emerald-100 bg-card text-emerald-600 shadow-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-emerald-400 xl:flex">
                                             <ArrowRight className="h-4 w-4" />
                                         </div>
                                     )}
