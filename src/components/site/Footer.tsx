@@ -54,7 +54,8 @@ const companyLinks = [
   { href: "/contact", label: "Contact Us" },
   { href: "/terms", label: "Terms & Conditions" },
   { href: "/privacy", label: "Privacy Policy" },
-];
+  { href: "/cookies", label: "Cookie Policy" },
+];;
 
 const socialLinks = [
   {
