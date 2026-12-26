@@ -75,30 +75,30 @@
 :root {
   color-scheme: light;
 
-  --background: #f6faf7;
+  --background: #f1f6f2;
   --foreground: #17211d;
 
-  --card: #ffffff;
+  --card: #f5faf6;
   --card-foreground: #17211d;
 
-  --popover: #ffffff;
+  --popover: #f3f8f4;
   --popover-foreground: #17211d;
 
   --primary: #059669;
   --primary-foreground: #ffffff;
   --primary-hover: #047857;
 
-  --secondary: #e8f5ee;
+  --secondary: #e7f2e9;
   --secondary-foreground: #064e3b;
 
-  --muted: #eff4f0;
+  --muted: #eaf1eb;
   --muted-foreground: #64746a;
 
-  --accent: #e8f5ee;
+  --accent: #e5f1e8;
   --accent-foreground: #064e3b;
 
-  --border: #e1ebe3;
-  --input: #dce7df;
+  --border: #dce8de;
+  --input: #d8e5da;
   --ring: #10b981;
 
   --destructive: #dc2626;
@@ -109,27 +109,33 @@
   --chart-4: #f59e0b;
   --chart-5: #14b8a6;
 
-  --sidebar: #ffffff;
+  --sidebar: #f4f9f5;
   --sidebar-foreground: #17211d;
   --sidebar-primary: #059669;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8f5ee;
+  --sidebar-accent: #e5f1e8;
   --sidebar-accent-foreground: #064e3b;
-  --sidebar-border: #e1ebe3;
+  --sidebar-border: #dce8de;
   --sidebar-ring: #10b981;
 
   --radius: 0.75rem;
 
   /* Glass surfaces */
-  --glass-bg: rgb(255 255 255 / 0.58);
-  --glass-bg-heavy: rgb(255 255 255 / 0.82);
-  --glass-bg-light: rgb(255 255 255 / 0.38);
+  --glass-bg: rgb(245 250 246 / 0.68);
+  --glass-bg-heavy: rgb(243 249 244 / 0.9);
+  --glass-bg-light: rgb(245 250 246 / 0.52);
 
-  --glass-border: rgb(255 255 255 / 0.78);
+  --glass-border: rgb(220 234 223 / 0.78);
   --glass-blur: 18px;
 
+  /* More transparent navbar */
+  --navbar-glass-bg: rgb(243 249 244 / 0.5);
+
+  /* More opaque notifications */
+  --notification-bg: rgb(243 249 244 / 0.97);
+
   --glass-shadow:
-    0 8px 32px rgb(15 23 42 / 0.055), inset 0 1px 0 rgb(255 255 255 / 0.65);
+    0 8px 32px rgb(15 23 42 / 0.055), inset 0 1px 0 rgb(255 255 255 / 0.3);
 
   --glass-hover-shadow: 0 14px 38px rgb(5 150 105 / 0.12);
 
@@ -198,10 +204,16 @@
   --glass-border: rgb(255 255 255 / 0.09);
   --glass-blur: 18px;
 
+  /* Dark navbar */
+  --navbar-glass-bg: rgb(11 20 16 / 0.58);
+
+  /* Dark notifications */
+  --notification-bg: rgb(18 31 24 / 0.97);
+
   --glass-shadow:
     0 8px 32px rgb(0 0 0 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.04);
 
-  --glass-hover-shadow: 0 14px 38px rgb(16 185 129 / 0.12);
+  --glass-hover-shadow: 0 14px 38px rgb(16 185 105 / 0.12);
 
   --glass-overlay: rgb(0 0 0 / 0.55);
 }
@@ -288,15 +300,19 @@
 
 /* =========================================
    GLOBAL TOP NAVBAR
-   Only fixed site navbar
 ========================================= */
 
 header[class*="fixed"] {
-  background-color: var(--glass-bg-heavy);
+  background-color: var(--navbar-glass-bg);
+
   border-bottom: 1px solid var(--glass-border);
 
-  backdrop-filter: blur(22px) saturate(170%);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+
+  box-shadow:
+    0 4px 24px rgb(15 23 42 / 0.035),
+    inset 0 1px 0 var(--glass-border);
 }
 
 /* =========================================
@@ -385,6 +401,25 @@ header[class*="fixed"] {
   transition:
     background-color 150ms ease,
     color 150ms ease;
+}
+
+/* =========================================
+   NOTIFICATION PANEL / TOAST
+========================================= */
+
+[data-notification-panel],
+[data-slot="toast"],
+[data-notification-toast] {
+  background-color: var(--notification-bg) !important;
+
+  backdrop-filter: blur(16px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(135%) !important;
+
+  border: 1px solid var(--glass-border);
+
+  box-shadow:
+    0 12px 36px rgb(15 23 42 / 0.1),
+    inset 0 1px 0 var(--glass-border);
 }
 
 /* =========================================
@@ -490,7 +525,6 @@ textarea:focus-visible {
 
 /* =========================================
    BUTTON INTERACTIONS
-   Avoid changing every button globally
 ========================================= */
 
 button:active:not(:disabled),
@@ -615,5 +649,15 @@ footer {
   [data-slot="popover-content"],
   [data-mobile-bottom-nav] {
     background-color: var(--card);
+  }
+
+  header[class*="fixed"] {
+    background-color: var(--background);
+  }
+
+  [data-notification-panel],
+  [data-slot="toast"],
+  [data-notification-toast] {
+    background-color: var(--notification-bg) !important;
   }
 }

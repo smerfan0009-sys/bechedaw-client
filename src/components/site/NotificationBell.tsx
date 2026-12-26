@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -33,11 +34,15 @@ import {
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 
+/* =========================================
+   TYPES
+========================================= */
+
 type Notification = {
   _id: string;
   title: string;
   message: string;
-  link: string;
+  link?: string | null;
   isRead: boolean;
   createdAt: string | Date;
 };
@@ -50,7 +55,7 @@ type NotificationPayload = {
 type NotificationApiResponse =
   | NotificationPayload
   | {
-    data?: NotificationPayload;
+    data?: NotificationPayload | null;
   };
 
 type NotificationState = {
@@ -67,19 +72,35 @@ const INITIAL_STATE: NotificationState = {
   error: "",
 };
 
+/* =========================================
+   HYDRATION
+========================================= */
+
 function subscribeNoop() {
   return () => { };
+}
+
+function getClientSnapshot() {
+  return true;
+}
+
+function getServerSnapshot() {
+  return false;
 }
 
 function useHasHydrated() {
   return useSyncExternalStore(
     subscribeNoop,
-    () => true,
-    () => false
+    getClientSnapshot,
+    getServerSnapshot
   );
 }
 
-function errorText(error: unknown) {
+/* =========================================
+   HELPERS
+========================================= */
+
+function errorText(error: unknown): string {
   return error instanceof Error
     ? error.message
     : "Something went wrong";
@@ -109,7 +130,10 @@ async function getNotifications(): Promise<{
       ? result
       : result.data;
 
-  if (!data || !Array.isArray(data.notifications)) {
+  if (
+    !data ||
+    !Array.isArray(data.notifications)
+  ) {
     throw new Error("Invalid notifications response");
   }
 
@@ -118,12 +142,15 @@ async function getNotifications(): Promise<{
   return {
     items,
     unread:
-      data.unreadCount ??
-      items.filter((notification) => !notification.isRead).length,
+      typeof data.unreadCount === "number"
+        ? data.unreadCount
+        : items.filter(
+          (notification) => !notification.isRead
+        ).length,
   };
 }
 
-function formatDate(value: string | Date) {
+function formatDate(value: string | Date): string {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
@@ -144,6 +171,10 @@ function formatDate(value: string | Date) {
 
   return minutes > 0 ? `${minutes}m ago` : "just now";
 }
+
+/* =========================================
+   NOTIFICATION BADGE
+========================================= */
 
 export function NotificationBadge({
   unreadCount = 0,
@@ -173,6 +204,10 @@ export function NotificationBadge({
     </AnimatePresence>
   );
 }
+
+/* =========================================
+   NOTIFICATION BELL
+========================================= */
 
 export function NotificationBell({
   className = "",
@@ -213,12 +248,10 @@ export function NotificationBell({
   const loading =
     !!userId && !isCurrentUserData;
 
-  /**
-   * Initial notification fetch.
-   *
-   * State updates happen inside Promise callbacks,
-   * not synchronously inside the effect body.
-   */
+  /* =========================================
+     INITIAL NOTIFICATION FETCH
+  ========================================= */
+
   useEffect(() => {
     if (!hasHydrated || isPending || !userId) {
       return;
@@ -279,10 +312,10 @@ export function NotificationBell({
     };
   }, [hasHydrated, isPending, userId]);
 
-  /**
-   * Reload notifications when the popover opens
-   * or when the user manually retries.
-   */
+  /* =========================================
+     LOAD / REFRESH NOTIFICATIONS
+  ========================================= */
+
   const load = useCallback(async () => {
     if (isPending || !userId) {
       return;
@@ -327,6 +360,10 @@ export function NotificationBell({
     }
   }, [isPending, userId]);
 
+  /* =========================================
+     MARK ONE AS READ
+  ========================================= */
+
   const markAsRead = async (id: string) => {
     if (isPending || !userId) {
       return;
@@ -370,6 +407,10 @@ export function NotificationBell({
     }
   };
 
+  /* =========================================
+     MARK ALL AS READ
+  ========================================= */
+
   const markAllAsRead = async () => {
     if (isPending || !userId) {
       return;
@@ -407,7 +448,13 @@ export function NotificationBell({
     }
   };
 
-  const openNotification = (notification: Notification) => {
+  /* =========================================
+     OPEN NOTIFICATION
+  ========================================= */
+
+  const openNotification = (
+    notification: Notification
+  ) => {
     if (isPending || !userId) {
       return;
     }
@@ -428,14 +475,24 @@ export function NotificationBell({
     );
   };
 
+  /* =========================================
+     HYDRATION / AUTH GUARD
+  ========================================= */
+
   if (!hasHydrated || isPending || !userId) {
     return null;
   }
 
   const visible =
     tab === "unread"
-      ? notifications.filter((notification) => !notification.isRead)
+      ? notifications.filter(
+        (notification) => !notification.isRead
+      )
       : notifications;
+
+  /* =========================================
+     RENDER
+  ========================================= */
 
   return (
     <MotionConfig reducedMotion="user">
@@ -474,8 +531,11 @@ export function NotificationBell({
 
         <PopoverContent
           align="end"
+          data-notification-panel
           className="z-[100] w-[23rem] max-w-[92vw] gap-0 overflow-hidden rounded-2xl p-0 shadow-xl"
         >
+          {/* HEADER */}
+
           <div className="flex items-center justify-between px-4 pt-4">
             <h3 className="text-base font-semibold">
               Notifications
@@ -491,6 +551,8 @@ export function NotificationBell({
               Mark all as read
             </Button>
           </div>
+
+          {/* TABS */}
 
           <div className="flex gap-1 border-b border-border px-4 py-2">
             {(["all", "unread"] as const).map((value) => (
@@ -520,7 +582,12 @@ export function NotificationBell({
             ))}
           </div>
 
-          <div className="max-h-96 overflow-y-auto overflow-x-hidden p-2">
+          {/* NOTIFICATION LIST */}
+
+          <div
+            className="max-h-96 overflow-y-auto overflow-x-hidden p-2"
+            aria-live="polite"
+          >
             {loading ? (
               <div className="space-y-2">
                 {[0, 1, 2].map((index) => (
@@ -532,7 +599,7 @@ export function NotificationBell({
               </div>
             ) : apiError && notifications.length === 0 ? (
               <div className="p-6 text-center">
-                <p className="text-sm text-error">
+                <p className="text-sm text-destructive">
                   {apiError}
                 </p>
 
@@ -558,7 +625,7 @@ export function NotificationBell({
                 </p>
               </motion.div>
             ) : (
-              <AnimatePresence initial mode="popLayout">
+              <AnimatePresence initial={false} mode="popLayout">
                 {visible.map((notification, index) => (
                   <motion.div
                     layout
@@ -572,7 +639,9 @@ export function NotificationBell({
                       },
                     }}
                     exit={{ opacity: 0, x: -40 }}
-                    className={`group relative mb-1 rounded-xl transition-colors hover:bg-muted ${notification.isRead ? "" : "bg-primary/5"
+                    className={`group relative mb-1 rounded-xl transition-colors hover:bg-muted ${notification.isRead
+                        ? ""
+                        : "bg-primary/5"
                       }`}
                   >
                     <button
@@ -634,6 +703,8 @@ export function NotificationBell({
               </AnimatePresence>
             )}
           </div>
+
+          {/* FOOTER */}
 
           <button
             type="button"
