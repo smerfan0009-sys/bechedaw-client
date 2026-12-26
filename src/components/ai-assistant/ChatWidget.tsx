@@ -10,7 +10,6 @@ import {
 } from "react";
 import Link from "next/link";
 import {
-  animate,
   AnimatePresence,
   MotionConfig,
   motion,
@@ -153,7 +152,6 @@ function TypingText({
 
     const step = Math.max(1, Math.ceil(total / 130));
 
-    // Browser window.setTimeout returns a number.
     const timer = window.setTimeout(() => {
       setCount((current) => Math.min(current + step, total));
     }, 18);
@@ -196,7 +194,7 @@ function ListingCard({
       transition={{
         delay: 0.12 + index * 0.06,
       }}
-      whileHover={{ scale: 1.04 }}
+      whileHover={{ scale: 1.03 }}
       whileTap={{ scale: 0.985 }}
     >
       <Link
@@ -774,73 +772,19 @@ export const ChatWidget = () => {
   // Drag boundary.
   const dragAreaRef = useRef<HTMLDivElement>(null);
 
-  // Launcher element reference.
+  // Launcher reference.
   const launcherRef = useRef<HTMLButtonElement>(null);
 
-  // Motion values.
-  const launcherX = useMotionValue(0);
+  // Vertical motion value only.
   const launcherY = useMotionValue(0);
 
   // Prevent a drag-release click from opening the chat.
   const didDragRef = useRef(false);
 
-  // Browser timer IDs are numbers.
   const dragClickResetRef = useRef<number | null>(null);
 
   /* ---------------------------------------------------------------- */
-  /* Safe Launcher Position                                           */
-  /* ---------------------------------------------------------------- */
-
-  const snapLauncherToSafePosition = useCallback(() => {
-    const launcher = launcherRef.current;
-
-    let targetY = launcherY.get();
-
-    if (launcher) {
-      const rect = launcher.getBoundingClientRect();
-      const viewportHeight = window.innerHeight;
-
-      const isMobile = window.matchMedia(
-        "(max-width: 639px)",
-      ).matches;
-
-      // Keep enough space for mobile navigation and desktop controls.
-      const bottomSafeSpace = isMobile ? 112 : 96;
-
-      // Keep the launcher away from the upper part of the viewport.
-      const topSafeSpace = Math.max(
-        96,
-        viewportHeight * 0.22,
-      );
-
-      const maximumTop = Math.max(
-        16,
-        viewportHeight - bottomSafeSpace - rect.height,
-      );
-
-      // Handles small viewport heights safely.
-      const minimumTop = Math.min(
-        topSafeSpace,
-        maximumTop,
-      );
-
-      const boundedTop = Math.min(
-        Math.max(rect.top, minimumTop),
-        maximumTop,
-      );
-
-      targetY += boundedTop - rect.top;
-    }
-
-    // Always return horizontally to the left.
-    animate(launcherX, 0, spring);
-
-    // Retain the vertical position within the safe range.
-    animate(launcherY, targetY, spring);
-  }, [launcherX, launcherY]);
-
-  /* ---------------------------------------------------------------- */
-  /* Drag Click Protection                                            */
+  /* Drag Handling                                                    */
   /* ---------------------------------------------------------------- */
 
   const handleDragStart = useCallback(() => {
@@ -853,14 +797,15 @@ export const ChatWidget = () => {
   }, []);
 
   const handleDragEnd = useCallback(() => {
-    snapLauncherToSafePosition();
+    // No extra animate() call here.
+    // Motion's drag constraints already keep the launcher in bounds.
 
     // Catch synthetic click events dispatched after a drag.
     dragClickResetRef.current = window.setTimeout(() => {
       didDragRef.current = false;
       dragClickResetRef.current = null;
     }, 350);
-  }, [snapLauncherToSafePosition]);
+  }, []);
 
   const handleLauncherClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
@@ -948,11 +893,11 @@ export const ChatWidget = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Constrained drag boundary */}
+      {/* Safe drag boundary */}
       <div
         ref={dragAreaRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-[max(96px,22vh)] bottom-[calc(env(safe-area-inset-bottom)+7rem)] z-[69] sm:bottom-24"
+        className="pointer-events-none fixed inset-x-4 top-[max(96px,22vh)] bottom-[calc(env(safe-area-inset-bottom)+7rem)] z-[69] sm:bottom-24"
       />
 
       {/* Floating launcher */}
@@ -962,23 +907,26 @@ export const ChatWidget = () => {
             ref={launcherRef}
             key="launcher"
             type="button"
-            drag
+            drag="y"
             dragConstraints={dragAreaRef}
-            dragElastic={0.03}
+            dragElastic={0.08}
             dragMomentum={false}
+            dragTransition={{
+              bounceStiffness: 600,
+              bounceDamping: 40,
+            }}
             style={{
-              x: launcherX,
               y: launcherY,
               touchAction: "none",
             }}
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
             onClick={handleLauncherClick}
-            aria-label="Open Bechedaw Assistant. Drag to move."
-            title="Click to chat or drag to reposition"
+            aria-label="Open Bechedaw Assistant. Drag vertically to move."
+            title="Click to chat or drag vertically to reposition"
             initial={{
               opacity: 0,
-              scale: 0.85,
+              scale: 0.9,
             }}
             animate={{
               opacity: 1,
@@ -986,7 +934,7 @@ export const ChatWidget = () => {
             }}
             exit={{
               opacity: 0,
-              scale: 0.85,
+              scale: 0.9,
             }}
             whileHover={{
               scale: 1.03,
@@ -996,11 +944,12 @@ export const ChatWidget = () => {
             }}
             whileDrag={{
               scale: 1.04,
+              cursor: "grabbing",
             }}
             transition={spring}
             className="fixed bottom-[calc(env(safe-area-inset-bottom)+7rem)] left-4 z-[70] flex size-14 cursor-grab touch-none items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground shadow-xl shadow-primary/25 active:cursor-grabbing sm:bottom-24 sm:left-6 sm:w-auto sm:px-5"
           >
-            {/* Static ring instead of repeated blinking animation */}
+            {/* Static ring */}
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 rounded-full border border-white/15"
