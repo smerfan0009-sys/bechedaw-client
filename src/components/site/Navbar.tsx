@@ -175,11 +175,8 @@ function notifyHashChange() {
 }
 
 /**
- * Next.js App Router navigation does not always trigger a native
- * hashchange event when navigating between pages.
- *
- * Refreshing the hash subscription after pathname changes keeps
- * the active navigation link synchronized with the actual URL.
+ * Keeps the active navigation link synchronized
+ * with the current URL hash and pathname.
  */
 function useCurrentHash(currentPath: string | null) {
   const currentHash = useSyncExternalStore(
@@ -582,8 +579,14 @@ export function Navbar() {
           )}
           aria-label="Main navigation"
         >
-          {/* Logo */}
-          <div className="shrink-0">
+          {/* Logo - smaller on mobile */}
+          <div
+            className={cn(
+              "shrink-0 origin-left",
+              "scale-[0.84] -mr-3",
+              "md:mr-0 md:scale-100",
+            )}
+          >
             <Link
               href="/"
               className="flex items-center"
@@ -615,6 +618,7 @@ export function Navbar() {
               }}
               className="flex shrink-0 items-center gap-2"
             >
+              {/* Theme toggle only on desktop */}
               <ThemeToggle />
 
               {isDesktop && bell}
@@ -636,7 +640,7 @@ export function Navbar() {
               className="min-w-0 flex-1"
             />
 
-            <ThemeToggle />
+            {/* Theme toggle intentionally hidden on mobile */}
 
             {!isDesktop && bell}
 

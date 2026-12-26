@@ -6,7 +6,13 @@ import {
   type ReactNode,
 } from "react";
 
-import { motion, type Variants } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  type Variants,
+} from "motion/react";
+
+import { useTheme } from "next-themes";
 
 import {
   X,
@@ -25,6 +31,8 @@ import {
   Check,
   Plus,
   Star,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -60,6 +68,18 @@ function useCurrentYear() {
   );
 }
 
+/**
+ * Prevents theme-dependent markup from rendering differently
+ * between the server and initial client hydration.
+ */
+function useHasHydrated() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+}
+
 interface MobileMenuProps {
   isOpen: boolean;
   onClose: () => void;
@@ -80,6 +100,8 @@ interface UserMenuLinkProps {
   badge?: ReactNode;
   children: ReactNode;
 }
+
+/* Animation variants */
 
 const sheetVariants: Variants = {
   hidden: {
@@ -138,6 +160,86 @@ const userVariants: Variants = {
     },
   },
 };
+
+/* Mobile theme toggle */
+
+function MobileThemeToggle() {
+  const { resolvedTheme, setTheme } = useTheme();
+
+  const mounted = useHasHydrated();
+
+  const isDark = resolvedTheme === "dark";
+
+  const buttonLabel = !mounted
+    ? "Change color theme"
+    : isDark
+      ? "Switch to light mode"
+      : "Switch to dark mode";
+
+  return (
+    <motion.button
+      type="button"
+      disabled={!mounted}
+      onClick={() => {
+        if (mounted) {
+          setTheme(isDark ? "light" : "dark");
+        }
+      }}
+      whileHover={mounted ? { scale: 1.05 } : undefined}
+      whileTap={mounted ? { scale: 0.95 } : undefined}
+      aria-label={buttonLabel}
+      title={buttonLabel}
+      className={cn(
+        "relative flex size-10 shrink-0 items-center justify-center",
+        "overflow-hidden rounded-xl border border-border/80",
+        "bg-card/80 text-foreground shadow-sm backdrop-blur-xl",
+        "transition-colors duration-200",
+        "hover:border-primary/40 hover:bg-primary/5",
+        "focus-visible:outline-none focus-visible:ring-2",
+        "focus-visible:ring-ring focus-visible:ring-offset-2",
+        "disabled:cursor-default disabled:opacity-70",
+      )}
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={!mounted ? "loading" : isDark ? "dark" : "light"}
+          initial={{
+            opacity: 0,
+            rotate: -90,
+            scale: 0.6,
+          }}
+          animate={{
+            opacity: 1,
+            rotate: 0,
+            scale: 1,
+          }}
+          exit={{
+            opacity: 0,
+            rotate: 90,
+            scale: 0.6,
+          }}
+          transition={{
+            duration: 0.2,
+            ease: "easeOut",
+          }}
+          className="absolute inset-0 flex items-center justify-center"
+        >
+          {mounted && isDark ? (
+            <Moon
+              className="size-[18px] text-emerald-400"
+              aria-hidden="true"
+            />
+          ) : (
+            <Sun
+              className="size-[18px] text-amber-500"
+              aria-hidden="true"
+            />
+          )}
+        </motion.span>
+      </AnimatePresence>
+    </motion.button>
+  );
+}
 
 /* Reusable dashboard/account menu link */
 
@@ -365,7 +467,7 @@ export function MobileMenu({
         />
 
         {/* Menu header */}
-        <div className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border/70 bg-background/85 px-4 backdrop-blur-2xl">
+        <div className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border/70 bg-background/90 px-4 backdrop-blur-2xl">
           <Link
             href="/"
             onClick={handleNavClick}
@@ -375,25 +477,30 @@ export function MobileMenu({
             <Logo variant="full" size="lg" />
           </Link>
 
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={onClose}
-            className={cn(
-              "flex size-10 items-center justify-center rounded-xl",
-              "border border-border bg-card/80 text-muted-foreground",
-              "transition-colors hover:border-primary/40",
-              "hover:bg-primary/5 hover:text-primary",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            )}
-            aria-label="Close menu"
-          >
-            <X
-              className="size-5"
-              aria-hidden="true"
-            />
-          </motion.button>
+          {/* Theme and close actions */}
+          <div className="flex items-center gap-2">
+            <MobileThemeToggle />
+
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={onClose}
+              className={cn(
+                "flex size-10 items-center justify-center rounded-xl",
+                "border border-border bg-card/80 text-muted-foreground",
+                "transition-colors hover:border-primary/40",
+                "hover:bg-primary/5 hover:text-primary",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              )}
+              aria-label="Close menu"
+            >
+              <X
+                className="size-5"
+                aria-hidden="true"
+              />
+            </motion.button>
+          </div>
         </div>
 
         <motion.div
@@ -406,7 +513,7 @@ export function MobileMenu({
           {isAuthenticated && user && (
             <motion.div variants={userVariants}>
               <div className="flex items-center gap-3.5 rounded-2xl border border-border/70 bg-card/75 p-3.5 shadow-sm backdrop-blur-xl">
-                {/* Decorative avatar: deliberately not focusable. */}
+                {/* Decorative avatar */}
                 <div
                   className={cn(
                     "relative flex size-11 shrink-0 items-center justify-center",
